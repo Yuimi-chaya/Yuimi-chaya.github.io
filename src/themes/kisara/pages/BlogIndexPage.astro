@@ -41,6 +41,7 @@ const pickupTones = ["rose", "mint", "blue"];
   <div class="kisara-blog-stage" data-blog-stage>
   <section class="kisara-blog-hero" data-kisara-blog-hero data-intro-state="idle" data-cast-focus="all" aria-labelledby="kisara-blog-hero-title">
     <noscript><style>
+      .kisara-blog-hero[data-intro-state="idle"] .kisara-blog-skyline-rise,
       .kisara-blog-hero[data-intro-state="idle"] .kisara-blog-cast-slot,
       .kisara-blog-hero[data-intro-state="idle"] .kisara-blog-poster-logo,
       .kisara-blog-hero[data-intro-state="idle"] .kisara-blog-trace-signal,
@@ -60,6 +61,12 @@ const pickupTones = ["rose", "mint", "blue"];
         decoding="async"
         fetchpriority="high"
       />
+      <div class="kisara-blog-skyline">
+        <div class="kisara-blog-skyline-rise">
+          <img class="kisara-blog-skyline-art" src="/themes/kisara/assets/blog/bayron-skyline.webp" alt="" width="1600" height="697" decoding="async" />
+          {[1, 2].map((group) => <img class="kisara-blog-skyline-lights" src={`/themes/kisara/assets/blog/bayron-windows-${group}.webp`} alt="" width="1600" height="697" decoding="async" fetchpriority="low" />)}
+        </div>
+      </div>
       <div class="kisara-blog-character-stage">
         <div class="kisara-blog-cast-slot is-sharon"><img class="kisara-blog-character" data-blog-character="sharon" src="/themes/kisara/assets/blog/sharon-back-art-v2.webp" alt="" width="1440" height="975" decoding="async" fetchpriority="low" /></div>
         <div class="kisara-blog-cast-slot is-ayano"><img class="kisara-blog-character" data-blog-character="ayano" src="/themes/kisara/assets/blog/ayano-middle-art-v2.webp" alt="" width="1440" height="975" decoding="async" fetchpriority="low" /></div>
@@ -130,8 +137,7 @@ const pickupTones = ["rose", "mint", "blue"];
       </div>
       <aside class="kisara-blog-pickup" data-blog-flashcards data-flashcard-tone="rose" aria-label="精选文章" aria-roledescription="轮播">
         <div class="kisara-blog-pickup-heading">
-          <p><span>特集</span> READING SELECTION</p>
-          <small>{String(pickupPosts.length).padStart(2, "0")} ARTICLES</small>
+          <p><span>入場特典</span> READING SELECTION</p>
         </div>
         <div class="kisara-blog-pickup-stack">
           {pickupPosts.map((post, index) => {
@@ -139,19 +145,18 @@ const pickupTones = ["rose", "mint", "blue"];
             return (
               <a class="kisara-blog-flashcard" data-blog-flashcard data-flashcard-tone={pickupTones[index]}
                 href={getThemePath("kisara", `/blog/${post.id}/`)}
-                hidden={index !== 0} aria-label={`阅读：${post.data.title}`}>
+                hidden={index !== 0} aria-label={`阅读：${post.data.title}`} style={`--pickup-cover-position:${cover?.position ?? "50% 32%"}`}>
                 <figure>
-                  <img src={post.data.cover} {...getCoverSources(post.data.cover, "120px")} alt=""
+                  <img src={post.data.cover} {...getCoverSources(post.data.cover, "132px")} alt=""
                     width={cover?.width ?? 700} height={cover?.height ?? 990}
                     loading="eager" decoding="async" fetchpriority="low" />
-                  <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                 </figure>
                 <div class="kisara-blog-flashcard-copy">
-                  <p><span>{categoryLabel[post.data.category]}</span><small>YUIMI / SELECT</small></p>
+                  <p>{categoryLabel[post.data.category]}</p>
                   <h2>{post.data.title}</h2>
                   <div><time datetime={(post.data.updatedDate ?? post.data.pubDate).toISOString()}>{dateFormatter.format(post.data.updatedDate ?? post.data.pubDate)}</time><span>阅读全文 <Icon name="tabler:arrow-right" aria-hidden="true" /></span></div>
                 </div>
-                <span class="kisara-blog-flashcard-stamp" aria-hidden="true">PICK<br />UP</span>
+                <span class="kisara-blog-flashcard-stub" aria-hidden="true"><small>NO.</small><b>{String(index + 1).padStart(2, "0")}</b></span>
               </a>
             );
           })}
@@ -276,8 +281,6 @@ const pickupTones = ["rose", "mint", "blue"];
                     href={getThemePath("kisara", `/blog/${post.id}/`)}
                     data-kisara-record
                     data-post-id={post.id}
-                    data-category={post.data.category}
-                    data-search={[post.data.title, post.data.description, ...post.data.tags].join(" ").toLowerCase()}
                     style={`--timeline-order: ${index}; --timeline-cover-position: ${cover?.position ?? "50% 32%"};`}
                   >
                     <time datetime={postDate.toISOString()}>

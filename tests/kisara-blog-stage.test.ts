@@ -441,25 +441,61 @@ test("Original video wordmark layers share coordinates and enter on the same rev
   }
 });
 
-test("Blog uses the gentler baked background and ticket edge softening without manual controls", async () => {
+test("Blog retains the baked background and limits ticket edge softening to the cover", () => {
   const page = read("src/themes/kisara/pages/BlogIndexPage.astro");
   assert.match(page, /engage-kiss-poster-ambient-v2\.webp/);
   assert.match(read("scripts/prepare-kisara-blog-ambient.mjs"), /\.blur\(22\)/);
   assert.doesNotMatch(page, /data-flashcard-(?:prev|next|pause|controls|status)/);
   const css = postcss.parse(read("src/themes/kisara/styles/blog.css"));
-  let imageMask = false, pearl = false;
+  assert.match(page, /kisara-blog-flashcard-stub/);
+  let imageMask = false;
   css.walkRules(rule => {
     if (rule.selector === ".kisara-blog-flashcard figure img") {
       rule.walkDecls("mask-image", decl => { imageMask = decl.value.includes("transparent"); });
-    }
-    if (rule.selector === ".kisara-blog-flashcard") {
-      rule.walkDecls("background", decl => { pearl = decl.value.includes("rgba(202, 238, 244, .28)"); });
     }
     if (rule.selector === ".kisara-blog-flashcard-copy") {
       rule.walkDecls(/mask/, () => assert.fail("softening must not mask the article text"));
     }
   });
-  assert.ok(imageMask && pearl);
+  assert.ok(imageMask);
+});
+
+test("Bayron City window plates align with the skyline and stay out of the cast hit layer", async () => {
+  const page = read("src/themes/kisara/pages/BlogIndexPage.astro");
+  assert.match(page, /kisara-blog-scene-bg[\s\S]*?<div class="kisara-blog-skyline">[\s\S]*?kisara-blog-skyline-lights[\s\S]*?<div class="kisara-blog-character-stage">/);
+  const media = ["skyline", "windows-1", "windows-2"].map(name =>
+    readFileSync(new URL(`../public/themes/kisara/assets/blog/bayron-${name}.webp`, import.meta.url))
+  );
+  for (const bytes of media) {
+    const { width, height } = await sharp(bytes).metadata();
+    assert.deepEqual([width, height], [1600, 697]);
+  }
+  const windows = await Promise.all(media.slice(1).map(bytes => sharp(bytes).extractChannel("alpha").raw().toBuffer()));
+  for (const window of windows) {
+    const lit = window.reduce((count, alpha) => count + Number(alpha > 24), 0);
+    assert.ok(lit > 100 && lit < window.length * .01, "Only a sparse set of real window pixels should pulse");
+  }
+  assert.ok(!windows[0].equals(windows[1]));
+});
+
+test("Archive search matches tags and categories in both views with a single index", () => {
+  class Record {
+    hidden = false;
+    dataset: { postId: string, search?: string, category?: string };
+    constructor(postId: string, search?: string, category?: string) {
+      this.dataset = { postId, search, category };
+    }
+    hasAttribute(name: string) { return name === "data-search" && this.dataset.search !== undefined; }
+  }
+  class Search {}
+  const records = [new Record("a", "written note secret-tag", "tech"), new Record("b", "short film", "anime"),
+    new Record("a"), new Record("b")];
+  const count = { textContent: "" };
+  const input = Object.assign(new Search(), { value: "SECRET-TAG" });
+  const state = { records, count, input, activeFilter: "tech", timelineYears: [], empty: null, HTMLElement: Record, HTMLInputElement: Search };
+  vm.runInNewContext(`${extract("  const searchIndex =", "  const count =")}${extract("  const refresh =", "  input?.addEventListener")}; refresh()`, state);
+  assert.deepEqual(records.map(record => record.hidden), [false, true, false, true]);
+  assert.equal(count.textContent, "1 SIGNALS");
 });
 
 test("Hover settles without another pointermove and alternation at a seam never commits", () => {

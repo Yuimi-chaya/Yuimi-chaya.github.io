@@ -141,6 +141,11 @@ export function bindBlogPage() {
   };
 
   const prepareMotion = () => {
+    addMotion(introAnimations, hero?.querySelector(".kisara-blog-skyline-rise"), [
+      { opacity: 0, transform: "translateY(42%)" },
+      { opacity: .8, transform: "translateY(12%)", offset: .41 },
+      { opacity: 1, transform: "none" },
+    ], 1050, 0, "cubic-bezier(0.23, 1, 0.32, 1)");
     hero?.querySelectorAll(".kisara-blog-cast-slot").forEach(slot => {
       const css = getComputedStyle(slot);
       const value = key => parseFloat(css.getPropertyValue(key)) || 0;
@@ -218,7 +223,7 @@ export function bindBlogPage() {
     setCastFocus("all");
     lockedCastFocus = "all";
     hoveredCastFocus = "all";
-    const images = Array.from(hero.querySelectorAll(".kisara-blog-scene-bg, .kisara-blog-character, .kisara-blog-poster-logo"));
+    const images = Array.from(hero.querySelectorAll(".kisara-blog-scene-bg, .kisara-blog-skyline-art, .kisara-blog-character, .kisara-blog-poster-logo"));
     await Promise.race([
       Promise.all(images.map((image) => {
         if (!(image instanceof HTMLImageElement) || image.complete) return Promise.resolve();
@@ -534,6 +539,9 @@ export function bindBlogPage() {
   const input = archive.querySelector("[data-kisara-archive-search]");
   const buttons = Array.from(archive.querySelectorAll("[data-kisara-filter]"));
   const records = Array.from(archive.querySelectorAll("[data-kisara-record]"));
+  const searchIndex = new Map(records
+    .filter(record => record.hasAttribute("data-search"))
+    .map(record => [record.dataset.postId, record.dataset]));
   const count = archive.querySelector("[data-kisara-result-count]");
   const empty = archive.querySelector("[data-kisara-empty]");
   const viewButtons = Array.from(archive.querySelectorAll("[data-kisara-view]"));
@@ -563,8 +571,9 @@ export function bindBlogPage() {
     const visiblePosts = new Set();
     records.forEach((record) => {
       if (!(record instanceof HTMLElement)) return;
-      const categoryMatch = activeFilter === "all" || record.dataset.category === activeFilter;
-      const queryMatch = !query || record.dataset.search?.includes(query);
+      const metadata = searchIndex.get(record.dataset.postId);
+      const categoryMatch = activeFilter === "all" || metadata?.category === activeFilter;
+      const queryMatch = !query || metadata?.search.includes(query);
       const visible = Boolean(categoryMatch && queryMatch);
       record.hidden = !visible;
       if (visible && record.dataset.postId) visiblePosts.add(record.dataset.postId);
