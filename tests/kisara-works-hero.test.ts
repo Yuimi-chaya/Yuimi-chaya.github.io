@@ -25,14 +25,31 @@ class Node extends EventTarget {
   hasAttribute(name: string) { return this.attributes.has(name); }
   setAttribute(name: string, value: string) { this.attributes.set(name, value); }
   removeAttribute(name: string) { this.attributes.delete(name); }
+  toggleAttribute(name: string, value: boolean) { if (value) this.setAttribute(name, ""); else this.removeAttribute(name); }
 }
 
-function fixture(reduced = false) {
+function fixture(reduced = false, hash = "") {
   const document = Object.assign(new Node(), { hidden: false });
-  const window = new Node();
+  const window = Object.assign(new Node(), { scrollY: 0, location: { hash } });
   const root = new Node();
   const hero = new Node();
-  const replay = new Node();
+  hero.dataset.videoState = "idle";
+  const start = new Node();
+  const skip = new Node();
+  let arrivals = 0, jumps = 0, focuses = 0;
+  const workbench = Object.assign(new Node(), {
+    scrollIntoView() { jumps++; window.scrollY = 720; window.dispatchEvent(new Event("scroll")); },
+    focus() { focuses++; }
+  });
+  const exits: ReturnType<typeof deferred>[] = [];
+  Object.assign(hero, {
+    animate() {
+      const exit = deferred();
+      exits.push(exit);
+      return { finished: exit.promise, cancel: () => exit.reject(new Error("cancelled")) };
+    }
+  });
+  root.addEventListener("yuimi:works-film-finished", () => { arrivals++; });
   const motion = Object.assign(new Node(), { matches: reduced });
   const plays: ReturnType<typeof deferred>[] = [];
   const frames = new Map<number, (_: number, metadata: { mediaTime: number }) => void>();
@@ -65,17 +82,11 @@ function fixture(reduced = false) {
     decode() { const next = deferred(); decoding.push(next); return next.promise; }
   });
   root.nodes.set("[data-works-intro]", hero);
+  root.nodes.set("[data-works-workbench]", workbench);
   hero.nodes.set("[data-works-intro-video]", video);
-  hero.nodes.set("[data-works-intro-replay]", replay);
+  hero.nodes.set("[data-works-play]", start);
+  hero.nodes.set("[data-works-skip]", skip);
   hero.nodes.set(".kisara-index-film-still", still);
-  let observer!: { callback: (entries: any[]) => void; disconnected: boolean };
-  class Observer {
-    disconnected = false;
-    callback: (entries: any[]) => void;
-    constructor(callback: (entries: any[]) => void) { this.callback = callback; observer = this; }
-    observe() {}
-    disconnect() { this.disconnected = true; }
-  }
   const setTimer = (fn: () => void) => { const id = ++nextId; timers.set(id, fn); return id; };
   Object.assign(window, {
     matchMedia: () => motion,
@@ -89,11 +100,20 @@ function fixture(reduced = false) {
     "bindWorksHero"
   ].join("\n").replaceAll("export function", "function");
   const bind = vm.runInNewContext(stripTypeScriptTypes(source), {
-    window, document, AbortController, IntersectionObserver: Observer,
+    window, document, AbortController, Event,
     setTimeout: setTimer, clearTimeout: (id: number) => timers.delete(id)
   });
   const cleanup = bind(root);
-  const visible = (value: boolean) => observer.callback([{ isIntersecting: value }]);
+  const emit = (target: Node, type: string, properties = {}) => {
+    const event = Object.assign(new Event(type, { cancelable: true }), properties);
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const wheel = (deltaY = 40, extra = {}) => emit(window, "wheel", { deltaX: 0, deltaY, ...extra });
+  const touch = (type: string, clientY: number, two = false) => {
+    const point = { identifier: 1, clientX: 5, clientY };
+    return emit(hero, type, { touches: two ? [point, { ...point, identifier: 2 }] : [point] });
+  };
   const frame = () => {
     video.readyState = 2;
     video.currentTime = .1;
@@ -103,16 +123,24 @@ function fixture(reduced = false) {
     callbacks.forEach(fn => fn(0, { mediaTime: .1 }));
   };
   const ended = () => { video.ended = true; video.dispatchEvent(new Event("ended")); };
-  return { root, hero, video, still, replay, motion, window, document, plays, frames,
-    timers, decoding, observer, cleanup, visible, frame, ended };
+  return { root, hero, video, still, start, skip, motion, window, document, plays, frames,
+    timers, decoding, cleanup, wheel, touch, emit, frame, ended, exits,
+    get arrivals() { return arrivals; }, get jumps() { return jumps; }, get focuses() { return focuses; }
+  };
 }
 
-test("Works film waits for visibility and a decoded frame, then holds its terminal frame", async () => {
+test("The first downward wheel decodes and plays once, and only a completed exit releases the cards", async () => {
   const f = fixture();
   assert.equal(f.video.loads, 0);
   assert.equal(f.hero.dataset.videoState, "idle");
   assert.equal(f.video.muted, true);
-  f.visible(true);
+  for (const event of ["canplay", "playing"]) f.emit(f.video, event);
+  assert.equal(f.wheel(-40), false);
+  assert.equal(f.wheel(40, { ctrlKey: true }), false);
+  assert.equal(f.wheel(10, { deltaX: 20 }), false);
+  assert.equal(f.video.loads, 0);
+  assert.equal(f.wheel(), true);
+  assert.equal(f.wheel(), true);
   assert.equal(f.video.loads, 1);
   assert.equal(f.plays.length, 1);
   assert.equal(f.hero.hasAttribute("data-frame-ready"), false);
@@ -123,167 +151,146 @@ test("Works film waits for visibility and a decoded frame, then holds its termin
   assert.equal(f.hero.hasAttribute("data-frame-ready"), true);
   f.ended();
   assert.equal(f.hero.dataset.videoState, "complete");
+  assert.equal(f.jumps, 1);
+  assert.equal(f.arrivals, 0);
+  assert.equal(f.hero.hasAttribute("data-film-exit"), true);
   assert.equal(f.still.hasAttribute("data-video-still-ready"), false);
   f.decoding[0].resolve();
   await flush();
   assert.equal(f.still.hasAttribute("data-video-still-ready"), true);
-  f.visible(false);
-  f.visible(true);
-  assert.equal(f.plays.length, 1, "Scrolling back does not replay the short film");
+  f.exits[0].resolve();
+  await flush();
+  assert.equal(f.hero.hasAttribute("data-film-exit"), false);
+  assert.equal(f.root.hasAttribute("data-works-arriving"), false);
+  assert.equal(f.arrivals, 1);
+  assert.equal(f.wheel(), false);
+  f.window.scrollY = 0;
+  assert.equal(f.wheel(), false);
+  assert.equal(f.plays.length, 1);
   f.cleanup();
 });
 
-test("Rapid replay and late rejected play promises cannot overwrite newer playback or completion", async () => {
+test("Touch starts on an upward swipe, without intercepting a pinch", () => {
   const f = fixture();
-  f.visible(true);
-  f.replay.dispatchEvent(new Event("click"));
-  assert.equal(f.plays.length, 2);
-  f.frame();
-  f.plays[1].resolve();
-  await flush();
-  f.plays[0].reject(new Error("Old play aborted"));
-  await flush();
-  assert.equal(f.hero.dataset.videoState, "playing");
-  assert.equal(f.video.paused, false);
-  f.replay.dispatchEvent(new Event("click"));
-  f.ended();
-  f.plays[2].reject(new Error("Ended before promise settled"));
-  await flush();
-  assert.equal(f.hero.dataset.videoState, "complete");
+  f.touch("touchstart", 120, true);
+  assert.equal(f.touch("touchmove", 60, true), false);
+  f.touch("touchstart", 120);
+  assert.equal(f.touch("touchmove", 114), false);
+  assert.equal(f.plays.length, 0);
+  assert.equal(f.touch("touchmove", 89), true);
+  assert.equal(f.plays.length, 1);
   f.cleanup();
 });
 
-test("Background tabs and offscreen heroes pause, resume unfinished media and clean up on route departure", async () => {
+test("Only requested playback resumes after a background tab; a stale rejection has no effect", async () => {
   const f = fixture();
-  f.visible(true);
-  f.visible(false);
-  assert.equal(f.video.paused, true);
-  f.plays[0].resolve();
-  await flush();
-  f.visible(true);
-  assert.equal(f.plays.length, 2);
+  f.wheel();
   f.document.hidden = true;
   f.document.dispatchEvent(new Event("visibilitychange"));
   assert.equal(f.video.paused, true);
+  assert.equal(f.hero.hasAttribute("data-film-suspended"), true);
   f.document.hidden = false;
   f.document.dispatchEvent(new Event("visibilitychange"));
-  assert.equal(f.plays.length, 3);
+  assert.equal(f.hero.hasAttribute("data-film-suspended"), false);
+  assert.equal(f.plays.length, 2);
+  f.plays[0].reject(new Error("The first attempt was suspended"));
+  f.frame();
+  await flush();
+  assert.equal(f.hero.dataset.videoState, "playing");
+  assert.equal(f.jumps, 0);
   f.cleanup();
   assert.equal(f.video.paused, true);
-  assert.equal(f.observer.disconnected, true);
   assert.equal(f.frames.size, 0);
   assert.equal(f.timers.size, 0);
-  f.plays[2].reject(new Error("Navigated away"));
-  f.replay.dispatchEvent(new Event("click"));
+  f.plays[1].reject(new Error("Navigated away"));
+  f.start.dispatchEvent(new Event("click"));
   f.motion.dispatchEvent(new Event("change"));
   await flush();
-  assert.equal(f.plays.length, 3);
+  assert.equal(f.plays.length, 2);
   assert.doesNotThrow(() => f.cleanup());
 });
 
-test("Reduced motion stays static without fetching video, and changing the preference remains safe", () => {
+test("Reduced motion leaves the first poster static and allows ordinary scrolling", () => {
   const f = fixture(true);
-  f.visible(true);
+  assert.equal(f.wheel(), false);
   assert.equal(f.video.loads, 0);
-  assert.equal(f.hero.dataset.videoState, "static");
-  assert.equal(f.replay.hidden, true);
+  assert.equal(f.hero.dataset.videoState, "idle");
+  assert.equal(f.start.hidden, true);
   f.motion.matches = false;
   f.motion.dispatchEvent(new Event("change"));
-  assert.equal(f.plays.length, 1);
-  assert.equal(f.replay.hidden, false);
+  assert.equal(f.plays.length, 0);
+  assert.equal(f.start.hidden, false);
+  f.wheel();
   f.motion.matches = true;
   f.motion.dispatchEvent(new Event("change"));
   assert.equal(f.video.paused, true);
   assert.equal(f.hero.dataset.videoState, "static");
+  assert.equal(f.jumps, 1);
+  assert.equal(f.exits.length, 0);
   f.cleanup();
 });
 
-test("A blocked or timed-out autoplay keeps a still and permits a later readiness or explicit retry", async () => {
-  const f = fixture();
-  f.visible(true);
-  f.plays[0].reject(new Error("Autoplay blocked"));
-  await flush();
-  assert.equal(f.hero.dataset.videoState, "static");
-  f.replay.dispatchEvent(new Event("click"));
-  assert.equal(f.plays.length, 2);
-  const timeouts = [...f.timers.values()];
-  timeouts.forEach(fn => fn());
-  await flush();
-  assert.equal(f.hero.dataset.videoState, "static");
-  f.video.dispatchEvent(new Event("canplay"));
-  assert.equal(f.plays.length, 3);
-  assert.equal(f.video.loads, 1, "Late readiness does not restart the request");
-  f.cleanup();
+test("A blocked player or a missing frame releases the archive without a second gesture", async () => {
+  for (const reject of [true, false]) {
+    const f = fixture();
+    f.wheel();
+    if (reject) f.plays[0].reject(new Error("Playback blocked"));
+    else [...f.timers.values()].forEach(fn => fn());
+    await flush();
+    assert.equal(f.hero.dataset.videoState, "static");
+    assert.equal(f.jumps, 1);
+    assert.equal(f.exits.length, 0);
+    f.emit(f.video, "canplay");
+    assert.equal(f.plays.length, 1);
+    assert.equal(f.wheel(), false);
+    f.cleanup();
+  }
 });
 
-test("New Astro media nodes load independently and BFCache restoration starts a fresh one-shot", () => {
+test("Deep links, skip, and an already scrolled document do not load or trap the opening", () => {
+  const linked = fixture(false, "#kisara-archive");
+  const skipped = fixture();
+  const scrolled = fixture();
+  assert.equal(skipped.emit(skipped.skip, "click"), false);
+  scrolled.window.scrollY = 30;
+  scrolled.emit(scrolled.window, "scroll");
+  for (const f of [linked, skipped, scrolled]) {
+    assert.equal(f.wheel(), false);
+    assert.equal(f.video.loads, 0);
+    assert.equal(f.jumps, 0);
+    f.cleanup();
+  }
+});
+
+test("Keyboard play hands focus to the archive; BFCache does not restart a finished film", () => {
   const f = fixture();
-  f.visible(true);
+  f.emit(f.start, "click", { detail: 0 });
   f.ended();
-  f.window.dispatchEvent(new Event("pagehide"));
-  f.window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
-  assert.equal(f.plays.length, 2);
-  assert.equal(f.video.currentTime, 0);
-  assert.equal(f.hero.hasAttribute("data-frame-ready"), false);
-  f.cleanup();
-  const next = fixture();
-  next.visible(true);
-  assert.equal(next.video.loads, 1);
-  assert.equal(next.plays.length, 1);
-  next.cleanup();
-});
-
-test("A queued ended event cannot restart natural completion or cancel a newly sought replay", () => {
-  const f = fixture();
-  f.visible(true);
-  f.video.ended = true;
-  f.video.paused = true;
-  f.visible(false);
-  f.visible(true);
+  f.emit(f.window, "pagehide");
+  f.emit(f.window, "pageshow", { persisted: true });
   assert.equal(f.plays.length, 1);
-  assert.equal(f.hero.dataset.videoState, "complete");
-  f.replay.dispatchEvent(new Event("click"));
-  assert.equal(f.plays.length, 2);
-  assert.equal(f.video.ended, false);
-  f.video.dispatchEvent(new Event("ended"));
-  assert.equal(f.video.paused, false, "A stale ended event cannot stop the new replay");
+  assert.equal(f.jumps, 1);
+  assert.equal(f.focuses, 1);
+  assert.equal(f.exits.length, 0);
   f.cleanup();
 });
 
-test("BFCache restoration while the hero is offscreen rewinds before the next visible playback", () => {
-  const f = fixture();
-  f.visible(true);
-  f.video.currentTime = .4;
-  f.visible(false);
-  f.window.dispatchEvent(new Event("pagehide"));
-  f.window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
-  assert.equal(f.video.currentTime, 0);
-  assert.equal(f.plays.length, 1, "Do not play behind the archive");
-  f.visible(true);
-  assert.equal(f.plays.length, 2);
-  assert.equal(f.video.currentTime, 0);
-  f.cleanup();
-});
-
-test("Film layout shares one complete frame, respects theme zoom and cannot create a scroll runway", () => {
+test("Film layout uses one viewport and all three media layers share their crop", () => {
   const css = postcss.parse(styles);
-  assert.match(styles, /object-fit: contain/);
   const media = css.nodes.find((node: any) => node.selector === ".kisara-index-film video,\n.kisara-index-film-poster,\n.kisara-index-film-still") as any;
   assert.ok(media, "Video and still share exactly the same geometry");
-  assert.match(media.toString(), /object-position: right center/);
-  assert.match(styles, /min-height: min\(620px, calc\(78svh \/ var\(--kisara-scale, 1\)\)\)/);
-  assert.match(styles, /@media \(max-width: 860px\)/);
-  assert.match(styles, /aspect-ratio: 16 \/ 9/);
+  assert.match(media.toString(), /object-fit: cover/);
+  assert.match(styles, /--index-screen: calc\(100svh \/ var\(--kisara-scale, 1\)\)/);
+  assert.match(styles, /\.kisara-index-stage \{ min-height: var\(--index-screen\)/);
   assert.match(styles, /data-video-state="complete"[\s\S]*data-video-still-ready/);
-  assert.doesNotMatch(heroSource, /addEventListener\(["'](?:wheel|scroll)|scrollTo|scrollIntoView/);
+  assert.doesNotMatch(styles, /data-video-state="static"[^\n]*\.kisara-index-film-still/);
   for (const name of ["works-opening.mp4", "works-opening-first.webp", "works-opening-last.webp"]) {
     assert.ok(statSync(new URL(`../public/themes/kisara/assets/${name}`, import.meta.url)).size > 0);
   }
   const page = read("src/themes/kisara/pages/ProjectsPage.astro");
   const frame = page.match(/<div class="kisara-index-film-frame">([\s\S]*?)<\/div>/)?.[1] ?? "";
   assert.match(frame, /kisara-index-film-poster[\s\S]*data-works-intro-video[\s\S]*kisara-index-film-still/);
-  assert.match(styles, /\.kisara-index-film-frame \{[^}]*mask-image: linear-gradient\(90deg, transparent,/);
-  assert.match(styles, /@media \(max-width: 860px\)[\s\S]*?\.kisara-index-film-frame \{[^}]*mask-image: none/);
+  assert.match(page, /href="#kisara-workbench" data-works-skip/);
   assert.match(page, /data-src="\/themes\/kisara\/assets\/works-opening\.mp4"/);
   assert.doesNotMatch(page, /\bautoplay\b|\bloop\b|worksHero[^"']*\?url/);
   assert.match(page, /entry !== generation/);

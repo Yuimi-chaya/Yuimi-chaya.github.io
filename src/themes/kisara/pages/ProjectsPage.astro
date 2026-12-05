@@ -3,6 +3,7 @@ import KisaraLayout from "../layouts/KisaraLayout.astro";
 import projectsStylesheet from "../styles/projects.css?url";
 import { Icon } from "astro-icon/components";
 import { projectEntries, projectTechLines } from "@/core/data/projects";
+import WorksProjectDemo from "../components/WorksProjectDemo.astro";
 
 const covers = [
   "/themes/kisara/assets/works-index/work-01.webp",
@@ -19,11 +20,32 @@ const lineLabels = {
   web: "Web",
   guide: "经验文档"
 } as const;
-const projects = projectEntries.map((project, index) => ({
+const indexed = projectEntries.map((project, index) => ({
   ...project,
   cover: covers[index % covers.length],
+  coverWidth: 720,
   coverHeight: coverHeights[index % covers.length],
-  index: String(index + 1).padStart(2, "0")
+}));
+const codexPlusPlus = {
+  id: "codexplusplus",
+  title: "CodexPlusPlus",
+  type: "Open Source / Desktop",
+  line: "codex",
+  status: "协作维护",
+  year: "2026",
+  repo: "BigPizzaV3/CodexPlusPlus",
+  href: "https://github.com/BigPizzaV3/CodexPlusPlus",
+  language: "Codex 工具",
+  summary: "扩展 Codex 日常工作流的开源工具。我主要参与模型路由、供应商状态同步和任务恢复相关维护。",
+  role: "持续贡献代码、处理兼容与状态问题，参与实际使用场景的验证。",
+  details: ["供应商内单模型路由", "供应商状态同步", "无项目任务恢复"],
+  note: "路由选的是这次请求要走的配置；切换之后，还得把任务与它原有的上下文接好。",
+  cover: "/themes/kisara/assets/works-index/work-05.webp",
+  coverWidth: 720,
+  coverHeight: 1051,
+} as const;
+const projects = [indexed[0], codexPlusPlus, ...indexed.slice(1)].map((project, index) => ({
+  ...project, index: String(index + 1).padStart(2, "0"),
 }));
 const featured = projects[0];
 const archive = projects;
@@ -37,6 +59,7 @@ const archive = projects;
   showFooter={false}
 >
   <div class="kisara-index" data-kisara-works-index data-works-album aria-labelledby="kisara-works-heading">
+    <div class="kisara-index-stage">
     <header class="kisara-index-hero" id="kisara-works-title" data-works-intro data-video-state="idle">
       <div class="kisara-index-film" aria-hidden="true">
         <div class="kisara-index-film-frame">
@@ -67,39 +90,39 @@ const archive = projects;
             alt=""
             width="1920"
             height="1080"
-            loading="eager"
+            loading="lazy"
             decoding="async"
           />
         </div>
       </div>
       <div class="kisara-index-hero-copy">
-        <p class="kisara-index-byline">Yuimi-chaya <span aria-hidden="true">/</span> Works</p>
+        <p class="kisara-index-byline">Yuimi Lab <span aria-hidden="true">/</span> WORKS</p>
         <h1 id="kisara-works-heading" lang="en">
           <span class="kisara-index-title-main">WORKS</span>
           <span class="kisara-index-title-tail">built in <span>layers.</span></span>
         </h1>
-        <p class="kisara-index-lede">
-          给博客换几种性格，让机器人好好接话，<br class="kisara-index-desktop-break" />
-          再做些让自己用得顺手的小工具。
-        </p>
+      </div>
+      <div class="kisara-index-asides" aria-hidden="true">
+        <span>Rust 编译缓存怎么这么多!!!!!</span>
+        <span lang="ja">またトークン切れ!? (´･ω･`)</span>
+        <span>AI 这次也没做对????</span>
+        <span lang="ja">もう一回だけ........</span>
+      </div>
+      <div class="kisara-index-film-foot">
+        <p class="kisara-index-film-caption" aria-hidden="true">木更 <span>/ Engage Kiss</span></p>
         <div class="kisara-index-actions">
-          <a href="#kisara-archive" class="kisara-index-primary">
-            看作品<Icon name="tabler:arrow-down" aria-hidden="true" />
-          </a>
-          <a href="https://github.com/Yuimi-chaya" target="_blank" rel="noopener noreferrer" class="kisara-index-secondary">
-            <Icon name="simple-icons:github" aria-hidden="true" />
-            GitHub
-          </a>
-          <button type="button" data-works-intro-replay aria-label="重播首屏动画" title="重播首屏动画" hidden>
-            <Icon name="tabler:refresh" aria-hidden="true" />
+          <button type="button" data-works-play aria-label="播放片头" title="播放片头" hidden>
+            <Icon name="tabler:player-play" aria-hidden="true" />
           </button>
+          <a href="#kisara-workbench" data-works-skip>
+            作品目录<Icon name="tabler:arrow-down" aria-hidden="true" />
+          </a>
         </div>
       </div>
-
-      <p class="kisara-index-film-caption" aria-hidden="true">木更 <span>/ Engage Kiss</span></p>
     </header>
+    </div>
 
-    <div class="kisara-index-workbench">
+    <div class="kisara-index-workbench" id="kisara-workbench" data-works-workbench tabindex="-1">
       <div class="kisara-index-sidebar">
     <nav class="kisara-index-filters" aria-label="按方向筛选项目">
       <h2 class="kisara-index-filters-label">作品目录</h2>
@@ -128,10 +151,13 @@ const archive = projects;
         </aside>
       </div>
 
-    <section class="kisara-index-archive" id="kisara-archive" aria-label="项目档案">
-      <p class="kisara-index-archive-credit">Yuimi Lab</p>
+    <section class="kisara-index-archive" id="kisara-archive" aria-labelledby="kisara-index-archive-label">
+      <header class="kisara-index-archive-heading">
+        <h2 id="kisara-index-archive-label">项目档案</h2>
+        <span>Yuimi Lab / Index</span>
+      </header>
 
-      <div class="kisara-index-grid" role="list" aria-label="项目档案" data-works-disclosure-layout>
+      <div class="kisara-index-grid" role="list" aria-label="项目档案" data-works-board>
         {archive.map((project) => (
           <article
             class="kisara-index-card"
@@ -140,41 +166,47 @@ const archive = projects;
             data-project-line={project.line}
             data-project-note={project.note}
             data-project-title={project.title}
-            data-works-disclosure-item
           >
-            <div class="kisara-index-card-art" aria-hidden="true">
-              <img src={project.cover} alt="" width="720" height={project.coverHeight} loading="lazy" decoding="async" />
-              <span>{project.index}</span>
-            </div>
-            <div class="kisara-index-card-body">
-              <p class="kisara-index-card-line">
-                <span>{lineLabels[project.line]}</span>
-                <time>{project.year}</time>
-              </p>
-              <h3>{project.title}</h3>
-              <p class="kisara-index-card-summary">{project.summary}</p>
-              <ul class="kisara-index-card-tags">
-                {project.details.map((detail) => <li>{detail}</li>)}
-              </ul>
-              <div class="kisara-index-card-meta">
-                <span><i aria-hidden="true"></i>{project.language}</span>
-                <span>{project.status}</span>
-              </div>
-              <a class="kisara-index-card-link" href={project.href} target="_blank" rel="noopener noreferrer">
-                <Icon name="simple-icons:github" aria-hidden="true" />
-                <span>{project.repo}</span>
-                <Icon name="tabler:external-link" aria-hidden="true" />
-              </a>
-            </div>
-            <details class="kisara-index-card-reveal" name="kisara-project-notes" data-works-disclosure>
-              <summary>
-                为什么做它
-                <Icon name="tabler:chevron-down" aria-hidden="true" />
+            <details class="kisara-index-card-reveal" name="kisara-project-notes" data-works-case>
+              <summary aria-labelledby={`works-${project.id}-title`}>
+                <span class="kisara-index-card-art" aria-hidden="true">
+                  <img src={project.cover} alt="" width={project.coverWidth} height={project.coverHeight} loading="lazy" decoding="async" />
+                  <span>{project.index} / FRAME</span>
+                </span>
+                <span class="kisara-index-card-body">
+                  <span class="kisara-index-card-line"><span>{lineLabels[project.line]}</span><time>{project.year}</time></span>
+                  <span class="kisara-index-card-title" id={`works-${project.id}-title`}>{project.title}</span>
+                  <span class="kisara-index-card-summary">{project.summary}</span>
+                  <span class="kisara-index-card-peek"><span>{project.note}</span></span>
+                  <span class="kisara-index-card-cue"><span>{project.status}</span><Icon name="tabler:chevron-down" aria-hidden="true" /></span>
+                </span>
               </summary>
-              <div data-works-disclosure-content>
-                <div class="kisara-index-card-notes" data-works-disclosure-inner>
-                  <p>{project.note}</p>
-                  <p class="kisara-index-card-role">{project.role}</p>
+              <div class="kisara-index-case-panel" data-works-case-panel>
+                <div class="kisara-index-case-body" data-works-case-body>
+                  <WorksProjectDemo projectId={project.id} />
+                  <div class="kisara-index-case-notes">
+                    <h4>制作后记</h4>
+                    <p>{project.note}</p>
+                    <p class="kisara-index-card-role">{project.role}</p>
+                    <ul class="kisara-index-card-tags">{project.details.map((detail) => <li>{detail}</li>)}</ul>
+                    <a class="kisara-index-card-link" href={project.href} target="_blank" rel="noopener noreferrer">
+                      <Icon name="simple-icons:github" aria-hidden="true" /><span>{project.repo}</span><Icon name="tabler:external-link" aria-hidden="true" />
+                    </a>
+                    {project.id === "codexplusplus" && (
+                      <div class="kisara-index-case-prs">
+                        <a href={`${codexPlusPlus.href}/pull/1822`} target="_blank" rel="noopener noreferrer">#1822 模型路由</a>
+                        <a href={`${codexPlusPlus.href}/pull/1519`} target="_blank" rel="noopener noreferrer">#1519 状态与任务恢复</a>
+                      </div>
+                    )}
+                    {"demo" in project && (
+                      <a class="kisara-index-card-link" href={project.demo} target="_blank" rel="noopener noreferrer">
+                        <Icon name="tabler:link" aria-hidden="true" />打开站点
+                      </a>
+                    )}
+                    <button type="button" data-works-close hidden aria-label={`收起 ${project.title}`} title="收起档案">
+                      <Icon name="tabler:arrow-up" aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
               </div>
             </details>

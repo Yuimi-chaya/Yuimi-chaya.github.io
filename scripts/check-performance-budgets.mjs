@@ -31,8 +31,7 @@ const bundleBudgets = [
   ["Kisara deferred stage runtime", "chibiStage.", 20_000],
   ["Kisara Blog page runtime", "blogPage.", 20_000],
   ["Kisara Works page runtime", "worksIndex.", 12_000],
-  ["Kisara Works video runtime", "worksHero.", 8_000],
-  ["Shared Works details runtime", "worksDetails.", 8_000]
+  ["Kisara Works video runtime", "worksHero.", 8_000]
 ];
 
 const formatBytes = (value) => `${(value / 1024).toFixed(1)} KiB`;
@@ -81,6 +80,19 @@ for (const [label, prefix, limit] of bundleBudgets) {
   }
   const details = await stat(new URL(matches[0], astroDir));
   recordBudget(label, details.size, limit);
+}
+
+try {
+  const html = await readFile(new URL("themes/fuyukawa-kagari/projects/index.html", distDir), "utf8");
+  const scripts = [...html.matchAll(/src="\/_astro\/(ProjectsPage\.astro_astro_type_script_index_[^"]+\.js)"/g)];
+  if (scripts.length !== 1) throw new Error("expected one Works page entry");
+  const entry = await stat(new URL(scripts[0][1], astroDir));
+  // The details controller now has one consumer and is normally inlined into this entry.
+  const shared = astroFiles.find(name => name.startsWith("worksDetails.") && name.endsWith(".js"));
+  const details = shared ? (await stat(new URL(shared, astroDir))).size : 0;
+  recordBudget("Fuyukawa Works page and details runtime", entry.size + details, 12_000);
+} catch (error) {
+  failures.push(`Fuyukawa Works runtime could not be measured: ${error.message}`);
 }
 
 try {

@@ -1,4 +1,4 @@
-import { bindWorksDetails } from "../../../core/interactions/worksDetails.js";
+import { bindWorksBoard } from "./worksBoard.js";
 
 const filterButtonState = (buttons, active) => {
   buttons.forEach((button) => {
@@ -24,7 +24,6 @@ export function bindWorksIndex(root = document.querySelector("[data-kisara-works
   const marginTitle = root.querySelector("[data-works-margin-title]");
   const compact = window.matchMedia("(max-width: 640px)");
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const disclosure = bindWorksDetails(root, "--index-ease");
   const animations = new Set();
   let marginAnimation = null;
   let selectedCard = null;
@@ -40,12 +39,12 @@ export function bindWorksIndex(root = document.querySelector("[data-kisara-works
     marginAnimation = null;
   };
 
-  const enter = (node, index = 0) => {
+  const enter = (node, index = 0, fromFilm = false) => {
     if (motion.matches || document.hidden || typeof node?.animate !== "function") return null;
     const animation = node.animate([
-      { opacity: .45, transform: "translateY(6px)" },
+      { opacity: fromFilm ? 0 : .45, transform: fromFilm ? "translateY(25px)" : "translateY(6px)" },
       { opacity: 1, transform: "translateY(0)" }
-    ], { duration: 200, delay: index * 30, easing: "cubic-bezier(.23, 1, .32, 1)", fill: "backwards" });
+    ], { duration: fromFilm ? 260 : 200, delay: index * (fromFilm ? 65 : 30), easing: "cubic-bezier(.23, 1, .32, 1)", fill: "backwards" });
     animations.add(animation);
     const release = () => {
       animations.delete(animation);
@@ -79,8 +78,12 @@ export function bindWorksIndex(root = document.querySelector("[data-kisara-works
     if (animate) marginAnimation = enter(margin);
   };
 
+  const animateCards = (cards, fromFilm = false) => {
+    cards.forEach((card, index) => enter(card.querySelector("[data-works-case]") ?? card, index, fromFilm));
+  };
+
   const applyFilter = (line, targetPage = 0, animate = false) => {
-    disclosure.finish();
+    board?.reset();
     cancelAnimations();
     activeLine = line;
     const active = buttons.find((button) => button.dataset.worksFilter === line) ?? buttons[0];
@@ -112,7 +115,7 @@ export function bindWorksIndex(root = document.querySelector("[data-kisara-works
     if (next) next.disabled = start + pageSize >= shown;
     if (range) range.textContent = shown ? `${start + 1}–${Math.min(start + pageSize, shown)} / ${shown}` : "0 / 0";
     root.dataset.worksReady = "true";
-    if (animate) visible.forEach((card, index) => enter(card, index));
+    if (animate) animateCards(visible);
   };
 
   const onFilters = (event) => {
@@ -149,14 +152,20 @@ export function bindWorksIndex(root = document.querySelector("[data-kisara-works
   const onVisibility = () => { if (document.hidden) cancelAnimations(); };
   motion.addEventListener("change", onMotion);
   document.addEventListener("visibilitychange", onVisibility);
-  applyFilter("all");
-
   const preset = new URLSearchParams(window.location.search).get("line");
-  if (preset && buttons.some((button) => button.dataset.worksFilter === preset)) applyFilter(preset);
+  let board;
+  applyFilter(preset && buttons.some((button) => button.dataset.worksFilter === preset) ? preset : "all");
+  board = bindWorksBoard(root, cards, compact, motion);
+  const onFilmFinished = () => {
+    cancelAnimations();
+    animateCards(visibleCards(), true);
+  };
+  root.addEventListener("yuimi:works-film-finished", onFilmFinished);
 
   const cleanup = () => {
-    disclosure.cleanup();
+    board.cleanup();
     cancelAnimations();
+    root.removeEventListener("yuimi:works-film-finished", onFilmFinished);
     root.removeEventListener("click", onFilters);
     root.removeEventListener("pointerenter", onCardPointer, true);
     root.removeEventListener("focusin", onCardPointer);

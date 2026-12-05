@@ -3,154 +3,199 @@ import { bindVideoStill } from "./videoStill.ts";
 
 export function bindWorksHero(root: HTMLElement) {
   const hero = root.querySelector<HTMLElement>("[data-works-intro]");
+  const workbench = root.querySelector<HTMLElement>("[data-works-workbench]");
   const video = hero?.querySelector<HTMLVideoElement>("[data-works-intro-video]");
-  if (!hero || !video) return () => {};
+  if (!hero || !workbench || !video) return () => {};
 
   const lifecycle = new AbortController();
   const { signal } = lifecycle;
+  const input = new AbortController();
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const replay = hero.querySelector<HTMLButtonElement>("[data-works-intro-replay]");
+  const playButton = hero.querySelector<HTMLButtonElement>("[data-works-play]");
+  const skip = hero.querySelector<HTMLAnchorElement>("[data-works-skip]");
   bindVideoStill(video, hero.querySelector<HTMLImageElement>(".kisara-index-film-still"), signal);
-  let visible = false;
+  let phase: "armed" | "film" | "exiting" | "archive" = "armed";
   let suspended = document.hidden;
-  let completed = false;
-  let pending = false;
+  let focusOnArrival = false;
   let generation = 0;
+  let watchdog: ReturnType<typeof setTimeout> | undefined;
+  let curtain: Animation | undefined;
+  let touch: { id: number; x: number; y: number } | undefined;
   let frameController: AbortController | null = null;
+  const atHead = () => window.scrollY <= 8;
+  const hasDestination = () => Boolean(window.location.hash && window.location.hash !== "#kisara-works-title");
   const state = (value: string) => { hero.dataset.videoState = value; };
 
   const pause = () => {
     generation++;
-    pending = false;
+    clearTimeout(watchdog);
     frameController?.abort();
     frameController = null;
     video.pause();
   };
 
-  const play = async (restart = false) => {
-    if (signal.aborted || motion.matches || suspended || !visible) return;
-    if (!restart && video.ended) {
-      completed = true;
-      pause();
-      state("complete");
-      return;
-    }
-    if ((pending || completed) && !restart) return;
+  const settle = (enter = false) => {
+    phase = "archive";
+    input.abort();
+    hero.removeAttribute("data-film-gated");
+    hero.removeAttribute("data-film-exit");
+    if (playButton) playButton.hidden = true;
+    curtain?.cancel();
+    curtain = undefined;
+    if (enter) root.dispatchEvent(new Event("yuimi:works-film-finished"));
+    root.removeAttribute("data-works-arriving");
+  };
+
+  const handoff = (finished: boolean, jump: boolean) => {
+    if (phase === "archive") return;
+    if (phase === "exiting") { settle(); return; }
     pause();
-    const attempt = generation;
-    pending = true;
-    if (restart) {
-      completed = false;
-      hero.removeAttribute("data-frame-ready");
-      try { video.currentTime = 0; } catch {}
+    if (!finished) hero.removeAttribute("data-frame-ready");
+    state(finished ? "complete" : "static");
+    if (jump && finished && !focusOnArrival && !motion.matches && !suspended && typeof hero.animate === "function") {
+      phase = "exiting";
+      root.setAttribute("data-works-arriving", "");
+      hero.setAttribute("data-film-exit", "");
+      workbench.scrollIntoView({ block: "start", behavior: "instant" });
+      curtain = hero.animate([
+        { transform: "translateY(0)" }, { transform: "translateY(-102%)" },
+      ], { duration: 420, easing: "cubic-bezier(.23, 1, .32, 1)", fill: "both" });
+      const exit = curtain;
+      const finish = () => { if (!signal.aborted && curtain === exit) settle(true); };
+      exit.finished.then(finish, finish);
+    } else {
+      if (jump) workbench.scrollIntoView({ block: "start", behavior: "instant" });
+      const focus = jump && !suspended && focusOnArrival;
+      settle(jump && !suspended && !focus);
+      if (focus) workbench.focus({ preventScroll: true });
     }
-    if (!video.hasAttribute("src") || video.error) {
+  };
+
+  const armWatchdog = (delay: number) => {
+    clearTimeout(watchdog);
+    watchdog = setTimeout(() => {
+      if (phase === "film" && !suspended) handoff(false, true);
+    }, delay);
+  };
+
+  const play = async () => {
+    if (signal.aborted || phase !== "film" || suspended) return;
+    if (video.ended) { handoff(true, true); return; }
+    const attempt = ++generation;
+    if (!video.hasAttribute("src")) {
       video.src = video.dataset.src!;
       video.preload = "auto";
       video.load();
     }
-    state("loading");
-    frameController = new AbortController();
-    void waitForVideoFrame(video, frameController.signal).then(ready => {
-      if (signal.aborted || attempt !== generation || completed) return;
-      if (ready) {
+    armWatchdog(5000);
+    if (!hero.hasAttribute("data-frame-ready")) {
+      state("loading");
+      frameController = new AbortController();
+      void waitForVideoFrame(video, frameController.signal, 4500).then(ready => {
+        if (signal.aborted || attempt !== generation || phase !== "film") return;
+        if (!ready) { handoff(false, true); return; }
         hero.setAttribute("data-frame-ready", "");
         state("playing");
-      } else {
-        pause();
-        state("static");
-      }
-    });
+        armWatchdog(2500);
+      });
+    }
     try {
       await video.play();
-      if (signal.aborted || attempt !== generation || completed) return;
-      pending = false;
     } catch {
-      if (signal.aborted || attempt !== generation || completed) return;
-      pause();
-      state("static");
+      if (!signal.aborted && attempt === generation && phase === "film") handoff(false, true);
     }
   };
 
-  const refresh = () => {
-    if (signal.aborted) return;
-    if (motion.matches) {
-      pause();
-      state("static");
-      return;
-    }
-    if (!visible || suspended) pause();
-    else if (!completed && video.ended) {
-      completed = true;
-      pause();
-      state("complete");
-    } else if (!completed && !pending && video.paused) void play();
+  const begin = (focus = false) => {
+    if (phase !== "armed" || motion.matches || suspended || !atHead() || hasDestination()) return;
+    phase = "film";
+    focusOnArrival = focus;
+    if (playButton) playButton.hidden = true;
+    void play();
   };
+  const onWheel = (event: WheelEvent) => {
+    if (!event.cancelable || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey
+      || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    if (phase === "armed" && atHead() && event.deltaY > 0) begin();
+    if (phase === "film" || phase === "exiting") event.preventDefault();
+  };
+  const onTouchStart = (event: TouchEvent) => {
+    const point = event.touches.length === 1 ? event.touches[0] : undefined;
+    touch = point ? { id: point.identifier, x: point.clientX, y: point.clientY } : undefined;
+  };
+  const onTouchMove = (event: TouchEvent) => {
+    if (!event.cancelable || event.defaultPrevented || event.touches.length !== 1 || !touch) return;
+    const point = event.touches[0];
+    if (touch.id !== point.identifier) return;
+    const upward = touch.y - point.clientY;
+    if (phase === "armed" && upward >= 12 && upward > Math.abs(touch.x - point.clientX)) begin();
+    if ((phase === "film" || phase === "exiting") && Math.abs(upward) > Math.abs(touch.x - point.clientX)) event.preventDefault();
+  };
+  const onSuspend = (value: boolean) => {
+    if (suspended === value) return;
+    suspended = value;
+    hero.toggleAttribute("data-film-suspended", value);
+    if (phase === "exiting" && suspended) settle();
+    if (phase === "film") {
+      if (suspended) pause();
+      else if (!atHead() || hasDestination()) handoff(false, false);
+      else if (video.error) handoff(false, true);
+      else if (video.paused) void play();
+    }
+  };
+
   const onMotion = () => {
-    if (replay) replay.hidden = motion.matches;
-    refresh();
-  };
-  const onVisibility = () => {
-    suspended = document.hidden;
-    refresh();
-  };
-  const onPageHide = () => {
-    suspended = true;
-    pause();
-  };
-  const onPageShow = (event: PageTransitionEvent) => {
-    suspended = document.hidden;
-    if (event.persisted) {
-      pause();
-      completed = false;
-      hero.removeAttribute("data-frame-ready");
-      try { video.currentTime = 0; } catch {}
-      state(motion.matches ? "static" : "idle");
-      refresh();
+    if (motion.matches && phase === "film") handoff(false, true);
+    else if (motion.matches && phase === "exiting") settle();
+    else if (phase === "armed") {
+      if (playButton) playButton.hidden = motion.matches;
+      if (motion.matches) hero.removeAttribute("data-film-gated");
+      else hero.setAttribute("data-film-gated", "");
     }
   };
-  const onReplay = () => {
-    void play(true);
+  const checkPosition = () => {
+    if ((phase === "armed" || phase === "film") && (!atHead() || hasDestination())) handoff(false, false);
   };
-  const onEnded = () => {
-    if (!video.ended) return;
-    completed = true;
-    pause();
-    state("complete");
-  };
-  const onError = () => {
-    pause();
-    state("static");
-  };
-  const onCanPlay = () => {
-    if (!completed && video.paused) refresh();
-  };
-  const observer = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    refresh();
-  }, { threshold: 0 });
 
   video.muted = true;
-  // Keep the first poster visible until a real video frame is decoded.
-  state(motion.matches ? "static" : "idle");
-  hero.dataset.introReady = "true";
-  if (replay) replay.hidden = motion.matches;
-  observer.observe(hero);
-  motion.addEventListener("change", onMotion);
-  document.addEventListener("visibilitychange", onVisibility, { signal });
-  window.addEventListener("pagehide", onPageHide, { signal });
-  window.addEventListener("pageshow", onPageShow, { signal });
-  replay?.addEventListener("click", onReplay, { signal });
-  video.addEventListener("ended", onEnded, { signal });
-  video.addEventListener("error", onError, { signal });
-  video.addEventListener("canplay", onCanPlay, { signal });
+  state("idle");
+  hero.removeAttribute("data-frame-ready");
+  if (video.currentTime > 0) {
+    try { video.currentTime = 0; } catch {}
+  }
+  if (!video.dataset.src || !atHead() || hasDestination()) settle();
+  else onMotion();
+  const gate = { signal: input.signal };
+  window.addEventListener("wheel", onWheel, { ...gate, passive: false });
+  hero.addEventListener("touchstart", onTouchStart, { ...gate, passive: true });
+  hero.addEventListener("touchmove", onTouchMove, { ...gate, passive: false });
+  for (const name of ["touchend", "touchcancel"]) {
+    hero.addEventListener(name, () => { touch = undefined; }, gate);
+  }
+  window.addEventListener("scroll", checkPosition, { ...gate, passive: true });
+  window.addEventListener("hashchange", checkPosition, gate);
+  workbench.addEventListener("focusin", () => handoff(false, false), gate);
+  skip?.addEventListener("click", () => handoff(false, false), gate);
+  playButton?.addEventListener("click", event => begin(event.detail === 0), gate);
+  motion.addEventListener("change", onMotion, { signal });
+  document.addEventListener("visibilitychange", () => onSuspend(document.hidden), { signal });
+  window.addEventListener("pagehide", () => onSuspend(true), { signal });
+  window.addEventListener("pageshow", () => { checkPosition(); onSuspend(document.hidden); }, { signal });
+  video.addEventListener("ended", () => {
+    if (phase === "film" && video.ended && !suspended) handoff(true, true);
+  }, { signal });
+  video.addEventListener("timeupdate", () => {
+    if (phase === "film" && !suspended && hero.hasAttribute("data-frame-ready")) armWatchdog(2500);
+  }, { signal });
+  video.addEventListener("error", () => {
+    if (phase === "film" && !suspended) handoff(false, true);
+  }, { signal });
 
   return () => {
     if (signal.aborted) return;
     lifecycle.abort();
     pause();
-    observer.disconnect();
-    motion.removeEventListener("change", onMotion);
-    delete hero.dataset.introReady;
+    settle();
+    hero.removeAttribute("data-film-suspended");
   };
 }

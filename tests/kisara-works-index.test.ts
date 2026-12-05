@@ -11,7 +11,7 @@ const page = read("src/themes/kisara/pages/ProjectsPage.astro");
 const styles = read("src/themes/kisara/styles/projects.css");
 const runtime = read("src/themes/kisara/lib/worksIndex.js");
 
-test("Kisara Works presents the real repository archive and keeps every link in the page", () => {
+test("Kisara Works adds the upstream CodexPlusPlus project without changing shared archives", () => {
   assert.equal(projectEntries.length, 7);
   assert.equal(new Set(projectEntries.map((project) => project.id)).size, 7);
   for (const removed of ["jp-tts", "memory-bridge", "codex-browser-patch"]) {
@@ -24,7 +24,9 @@ test("Kisara Works presents the real repository archive and keeps every link in 
   }
   assert.match(page, /class="kisara-index-card-link" href=\{project\.href\}/);
   assert.match(page, /featured\.demo &&/);
-  assert.match(page, /https:\/\/github\.com\/Yuimi-chaya/);
+  assert.match(page, /href: "https:\/\/github\.com\/BigPizzaV3\/CodexPlusPlus"/);
+  assert.match(page, /status: "协作维护"/);
+  assert.match(page, /\[indexed\[0\], codexPlusPlus, \.\.\.indexed\.slice\(1\)\]/);
   assert.doesNotMatch(page, /kisara-kitchen-lab|kisara-drink-title|data-kisara-works-hero/);
 });
 
@@ -49,9 +51,9 @@ test("Kisara project cards use list semantics rather than listbox options around
   assert.match(styles, /\.kisara-index-card:focus-within/);
 });
 
-test("Kisara Works keeps the four supplied covers with compact local assets", async () => {
-  const heights = [1051, 874, 1051, 1051];
-  for (const index of [1, 2, 3, 4]) {
+test("Kisara Works keeps all five supplied covers with compact local assets", async () => {
+  const heights = [1051, 874, 1051, 1051, 1051];
+  for (const index of [1, 2, 3, 4, 5]) {
     const path = `public/themes/kisara/assets/works-index/work-0${index}.webp`;
     assert.ok(exists(path), path);
     assert.ok(statSync(new URL(`../${path}`, import.meta.url)).size < 170_000, path);
@@ -60,33 +62,34 @@ test("Kisara Works keeps the four supplied covers with compact local assets", as
   }
   assert.match(page, /const covers = \[/);
   assert.match(page, /cover: covers\[index % covers\.length\]/);
+  assert.match(page, /cover: "\/themes\/kisara\/assets\/works-index\/work-05\.webp"/);
   assert.match(page, /height=\{project\.coverHeight\}/);
 });
 
 test("Kisara Works keeps filters and selection usable without hover-only content", () => {
-  assert.match(styles, /\.kisara-index-card-reveal \{/);
-  assert.match(page, /<details class="kisara-index-card-reveal" name="kisara-project-notes" data-works-disclosure>/);
-  assert.match(page, /<summary>/);
-  assert.match(styles, /\.kisara-index-card-reveal\[open\] summary svg/);
+  assert.match(page, /<details class="kisara-index-card-reveal" name="kisara-project-notes" data-works-case>/);
+  assert.match(page, /<summary aria-labelledby=\{/);
+  assert.match(styles, /\.kisara-index-card-reveal\[open\]:not\(\[data-works-closing\]\) summary svg/);
   assert.match(styles, /\.kisara-index-card\[hidden\]/);
   assert.match(styles, /\.kisara-index-empty\[hidden\]/);
   assert.doesNotMatch(runtime, /addEventListener\(["'](?:keydown|wheel)|scrollTo|is-open/);
-  assert.match(runtime, /bindWorksDetails\(root, "--index-ease"\)/);
-  assert.match(runtime, /disclosure\.finish\(\)/);
-  assert.match(runtime, /disclosure\.cleanup\(\)/);
+  assert.match(runtime, /bindWorksBoard\(root, cards, compact, motion\)/);
+  assert.match(runtime, /board\?\.reset\(\)/);
+  assert.match(runtime, /board\.cleanup\(\)/);
   assert.match(runtime, /preset = new URLSearchParams\(window\.location\.search\)\.get\("line"\)/);
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
 });
 
-test("Kisara project notes occupy a separate row so disclosure cannot stretch the portrait", () => {
-  assert.match(page, /<\/a>\s*<\/div>\s*<details class="kisara-index-card-reveal"/);
-  assert.match(page, /data-works-disclosure-content>\s*<div class="kisara-index-card-notes" data-works-disclosure-inner>/);
-  assert.match(styles, /\.kisara-index-card-reveal:not\(\[open\]\) > \[data-works-disclosure-content\] \{\s*display: none;/);
+test("Kisara full-width notes are independent of the artwork with an accessible native disclosure", () => {
+  const summary = page.match(/<summary[^>]*>([\s\S]*?)<\/summary>/)?.[1] ?? "";
+  assert.match(summary, /kisara-index-card-art/);
+  assert.doesNotMatch(summary, /<a\b|<button\b/);
+  assert.match(page, /<\/summary>\s*<div class="kisara-index-case-panel" data-works-case-panel>/);
+  assert.match(page, /<WorksProjectDemo projectId=\{project.id\}/);
+  assert.match(styles, /\.kisara-index-card-reveal:not\(\[open\]\) > \.kisara-index-case-panel \{\s*display: none;/);
   const css = postcss.parse(styles);
-  const reveal = css.nodes.find((node) => node.type === "rule" && node.selector === ".kisara-index-card-reveal") as postcss.Rule;
+  const reveal = css.nodes.find((node) => node.type === "rule" && node.selector.startsWith(".kisara-index-card:has(> details[open]),")) as postcss.Rule;
   assert.ok(reveal.nodes.some((node) => node.type === "decl" && node.prop === "grid-column" && node.value === "1 / -1"));
-  const card = css.nodes.find((node) => node.type === "rule" && node.selector === ".kisara-index-card") as postcss.Rule;
-  assert.ok(card.nodes.some((node) => node.type === "decl" && node.prop === "align-content" && node.value === "start"));
 });
 
 test("Kisara Works deep links point at the current page sections", () => {
@@ -94,7 +97,7 @@ test("Kisara Works deep links point at the current page sections", () => {
   assert.match(routes, /#kisara-archive/);
   assert.match(routes, /#kisara-feature-title/);
   assert.doesNotMatch(routes, /kisara-kitchen-lab|kisara-drink-title|刀切测试|技术食材|实验配方/);
-  assert.match(page, /id="kisara-archive" aria-label="项目档案"/);
+  assert.match(page, /id="kisara-archive" aria-labelledby="kisara-index-archive-label"/);
   assert.doesNotMatch(page, /从一个小问题开始|kisara-archive-title/);
 });
 
@@ -108,7 +111,7 @@ test("Works keeps the preferred English masthead and real project-side notes wit
   assert.match(page, /data-project-note=\{project\.note\}/);
   assert.match(page, /data-project-title=\{project\.title\}/);
   assert.doesNotMatch(page, /project\.stars/);
-  assert.match(page, /为什么做它/);
+  assert.match(page, /<h4>制作后记<\/h4>/);
 });
 
 test("Works retains the accepted art framing without a second override at a breakpoint", () => {
@@ -118,7 +121,7 @@ test("Works retains the accepted art framing without a second override at a brea
   let focus = 0;
   let blend = 0;
   css.walkRules((rule) => {
-    if (rule.selector === ".kisara-index-card") rule.walkDecls("grid-template-columns", (decl) => {
+    if (rule.selector === ".kisara-index-card-reveal summary") rule.walkDecls("grid-template-columns", (decl) => {
       assert.equal(decl.value, "minmax(0, 2fr) minmax(0, 3fr)");
       ratio++;
     });
@@ -149,7 +152,7 @@ test("Works mobile rules follow descending breakpoints and reduce covers every n
   assert.ok(pageBody);
   assert.ok(pageBody.nodes.some((node) => node.type === "decl" && node.prop === "overflow-x" && node.value === "clip"));
   for (const selector of [
-    ".kisara-index-title-main", ".kisara-index-title-tail", ".kisara-index-title-tail > span::after",
+    ".kisara-index-asides span", ".kisara-index-card-peek",
     ".kisara-index-filters button::before", ".kisara-index-card-reveal summary svg"
   ]) assert.ok(reduced.includes(selector), selector);
   assert.doesNotMatch(runtime, /addEventListener\(["'](?:wheel|scroll)|scrollTo|scrollIntoView/);

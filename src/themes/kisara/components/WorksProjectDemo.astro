@@ -1,0 +1,95 @@
+---
+interface Props { projectId: string }
+const { projectId } = Astro.props;
+const demos = {
+  "yuimi-blog": {
+    title: "同一篇文章，三套主题", mark: "THEME / 03",
+    frames: [
+      ["Kisara", "001", "把日常写成一格分镜。", "章回、海报、角色"],
+      ["Fuyukawa", "日记", "把今天折在这一页。", "手帐、纸边、留白"],
+      ["Blank", "Entry", "把文字留在正中央。", "清晰层级、轻量阅读"],
+    ],
+  },
+  "codexplusplus": {
+    title: "模型路由与任务恢复", mark: "ROUTE / LOCAL",
+    frames: [
+      ["单模型路由", "供应商 A · 默认", "仅将模型 X 指向供应商 B", "其余模型继续走供应商 A"],
+      ["同步状态", "供应商 A → B", "切换供应商，保留工作区状态", "会话、工作区与桌面设置同步"],
+      ["恢复任务", "无项目 · 会话 A", "接回原来的独立任务", "找回同一条任务及此前的记录"],
+    ],
+  },
+  "turnflow": {
+    title: "一句话，分三条发", mark: "TURN / 01",
+    frames: [
+      ["合并", "你 · 连发", "帮我找个例子。再带上解释。", "两条消息 → 一个回合"],
+      ["打断", "你 · 补充", "等等，改成 Python。", "新输入 → 停止未完成回复"],
+      ["续写", "机器人", "好，按 Python 的思路来。", "按新条件继续当前回合"],
+    ],
+  },
+  "qqbot-guide": {
+    title: "机器人不好聊，从哪排查？", mark: "FIELD / GUIDE",
+    frames: [
+      ["宿主", "01 / INPUT", "消息进入了正确的会话吗？", "先看平台事件和上下文边界"],
+      ["人设", "02 / VOICE", "同一个角色还用同一种语气吗？", "对比目标对话和实际回复"],
+      ["部署", "03 / SERVICE", "重启后配置和会话还在吗？", "核对 AstrBot、OneBot 与持久化"],
+    ],
+  },
+  "role-prompt-guide": {
+    title: "同一场对话的两种写法", mark: "SCRIPT / A·B",
+    frames: [
+      ["只写性格", "你回来了。", "「她很温柔，也很关心你。」", "在替角色解释性格"],
+      ["写清关系", "你回来了。", "「饭还在锅里。先坐会儿？」", "用行动表现两人的关系"],
+    ],
+  },
+  "codex-guidelines": {
+    title: "一次改动的检查点", mark: "RUNBOOK / 03",
+    frames: [
+      ["开工", "01 / BASE", "记录当前提交和改动范围", "别人的改动留在原地"],
+      ["验证", "02 / CHECK", "只跑与本次风险匹配的检查", "记录实际通过与漏验项"],
+      ["收束", "03 / SAVE", "用独立提交或补丁保留结果", "下一轮能从已知版本接上"],
+    ],
+  },
+  "codex-pet-patch": {
+    title: "桌宠的三个视线方向", mark: "GAZE / 03",
+    frames: [
+      ["向左", "←", "视线偏左", "眼睛追踪鼠标方向"],
+      ["正面", "•", "视线回中", "回到默认表情"],
+      ["向右", "→", "视线偏右", "眼睛追踪鼠标方向"],
+    ],
+  },
+  "biandengbao": {
+    title: "离开电脑后接着看", mark: "THREAD / 01",
+    frames: [
+      ["桌面任务", "桌面 · 会话 A", "正在检查构建产物", "原会话运行中"],
+      ["手机接续", "移动端 · 会话 A", "打开同一条任务", "原历史与进度仍在"],
+      ["回到桌面", "桌面 · 会话 A", "继续处理原任务", "无需重新创建上下文"],
+    ],
+  },
+} as const;
+const demo = demos[projectId as keyof typeof demos];
+---
+
+{demo && (
+  <fieldset class="works-demo" data-demo={projectId}>
+    <legend>{demo.title}</legend>
+    {demo.frames.map(([label], index) => (
+      <input type="radio" name={`demo-${projectId}`} id={`demo-${projectId}-${index}`} class={`works-demo-choice choice-${index}`}
+        value={index} checked={index === 0} aria-label={label} />
+    ))}
+    <div class="works-demo-controls">
+      {demo.frames.map(([label], index) => <label for={`demo-${projectId}-${index}`} class={`works-demo-label label-${index}`}>{label}</label>)}
+    </div>
+    <div class="works-demo-frame">
+      {projectId === "codex-pet-patch" && <div class="works-demo-eyes" aria-hidden="true"><i></i><i></i></div>}
+      {demo.frames.map(([, stamp, title, caption], index) => (
+        <div class={`works-demo-scene scene-${index}`}>
+          <div class="works-demo-scene-head"><span>{stamp}</span><span>{demo.mark}</span></div>
+          {projectId === "codexplusplus" && <div class="works-demo-route" aria-hidden="true"><i></i><i></i><i></i></div>}
+          {projectId === "turnflow" && <div class="works-demo-wave" aria-hidden="true"><i></i><i></i><i></i></div>}
+          <p>{title}</p>
+          <small>{caption}</small>
+        </div>
+      ))}
+    </div>
+  </fieldset>
+)}
