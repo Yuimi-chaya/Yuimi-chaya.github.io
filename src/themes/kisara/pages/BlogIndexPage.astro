@@ -31,9 +31,12 @@ const coverPresentation = await getKisaraCoverPresentation(posts);
 const archiveCoverSizes = "(max-width: 760px) 112px, (max-width: 1100px) 45vw, 380px";
 const signalTitle = "Every signal";
 const blogGlyphs = [...new Map(blogLettering.map(letter => [letter.character, letter.outline] as const))];
-const pickupIds = ["is-it-strange-to-feel-for-ai", "vibe-coding-blog-notes", "anime-tech-notes"];
-const pickupPosts = pickupIds.flatMap(id => posts.filter(post => post.id === id));
+const pickupPosts = posts.slice(0, 3);
 const pickupTones = ["rose", "mint", "blue"];
+const pickupFocus: Record<string, string> = {
+  "/blog-covers/cover-13.webp": "50% 28%",
+  "/blog-covers/cover-32.webp": "50% 34%",
+};
 ---
 
 <KisaraLayout title="Blog | Kisara" description="Yuimi Lab 的文章记录。" stylesheets={[blogStylesheet]}>
@@ -135,36 +138,37 @@ const pickupTones = ["rose", "mint", "blue"];
         <Icon name="tabler:chevron-down" aria-hidden="true" />
       </a>
       </div>
-      <aside class="kisara-blog-pickup" data-blog-flashcards data-flashcard-tone="rose" aria-label="精选文章" aria-roledescription="轮播">
+      {pickupPosts.length > 0 && <aside class="kisara-blog-pickup" data-blog-flashcards data-flashcard-tone="rose" aria-label="近期文章" aria-roledescription="轮播">
         <div class="kisara-blog-pickup-heading">
-          <p><span>入場特典</span> READING SELECTION</p>
+          <p>入場特典</p>
+          <span data-flashcard-count aria-live="off">01 / {String(pickupPosts.length).padStart(2, "0")}</span>
         </div>
-        <div class="kisara-blog-pickup-stack">
+        <div class="kisara-blog-pickup-reel">
           {pickupPosts.map((post, index) => {
             const cover = coverPresentation.get(post.id);
+            const position = post.data.cover
+              ? pickupFocus[post.data.cover] ?? (cover?.fit === "portrait" && cover.position === "50% 32%" ? "50% 22%" : cover?.position ?? "50% 32%")
+              : "59% 69%";
             return (
               <a class="kisara-blog-flashcard" data-blog-flashcard data-flashcard-tone={pickupTones[index]}
                 href={getThemePath("kisara", `/blog/${post.id}/`)}
-                hidden={index !== 0} aria-label={`阅读：${post.data.title}`} style={`--pickup-cover-position:${cover?.position ?? "50% 32%"}`}>
+                hidden={index !== 0} aria-label={`阅读：${post.data.title}`} style={`--pickup-cover-position:${position}`}>
                 <figure>
-                  <img src={post.data.cover} {...getCoverSources(post.data.cover, "132px")} alt=""
-                    width={cover?.width ?? 700} height={cover?.height ?? 990}
-                    loading="eager" decoding="async" fetchpriority="low" />
+                  {post.data.cover
+                    ? <img src={post.data.cover} {...getCoverSources(post.data.cover, "(max-width: 560px) 290px, 420px")} alt=""
+                        width={cover?.width ?? 700} height={cover?.height ?? 990}
+                        loading="eager" decoding="async" fetchpriority="low" />
+                    : <img src="/themes/kisara/assets/blog/bayron-skyline.webp" alt="" width="1600" height="697" decoding="async" />}
                 </figure>
-                <div class="kisara-blog-flashcard-copy">
-                  <p>{categoryLabel[post.data.category]}</p>
-                  <h2>{post.data.title}</h2>
-                  <div><time datetime={(post.data.updatedDate ?? post.data.pubDate).toISOString()}>{dateFormatter.format(post.data.updatedDate ?? post.data.pubDate)}</time><span>阅读全文 <Icon name="tabler:arrow-right" aria-hidden="true" /></span></div>
+                <div class="kisara-blog-flashcard-caption">
+                  <div><p>{categoryLabel[post.data.category]}</p><h2>{post.data.title}</h2></div>
+                  <Icon name="tabler:arrow-right" aria-hidden="true" />
                 </div>
-                <span class="kisara-blog-flashcard-stub" aria-hidden="true"><small>NO.</small><b>{String(index + 1).padStart(2, "0")}</b></span>
               </a>
             );
           })}
         </div>
-        <div class="kisara-blog-pickup-footer">
-          <span><i aria-hidden="true"></i><span data-flashcard-count aria-live="off">01 / {String(pickupPosts.length).padStart(2, "0")}</span></span>
-        </div>
-      </aside>
+      </aside>}
     </div>
 
     <div class="kisara-blog-cast-note" data-blog-cast-note data-cast-note-for="all" aria-live="polite">

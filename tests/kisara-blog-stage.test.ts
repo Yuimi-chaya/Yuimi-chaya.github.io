@@ -376,7 +376,7 @@ test("White title and its passing pink light share one ink mask with room for de
   });
   prepare();
   for (const frame of motions[0].frames) assert.match(frame.clipPath, /^inset\(-\.2em .+ -\.2em -\.1em\)$/);
-  for (const [fontSize, width] of [[42.4, 320], [49.6, 350], [64, 560], [72, 600], [99.2, 780]]) {
+  for (const [fontSize, width] of [[36.1, 230], [54.6, 314], [74.2, 560], [83.5, 500], [115.1, 780]]) {
     const height = Math.ceil(fontSize * 1.18);
     const styled = markup.replace("<svg", `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"`)
       .replace(">", `><style>svg,text{font:400 ${fontSize}px Georgia,serif;color:#f7f4ff}</style>`);
@@ -441,23 +441,13 @@ test("Original video wordmark layers share coordinates and enter on the same rev
   }
 });
 
-test("Blog retains the baked background and limits ticket edge softening to the cover", () => {
+test("Blog retains the baked background and the latest films have no manual rotation controls", () => {
   const page = read("src/themes/kisara/pages/BlogIndexPage.astro");
   assert.match(page, /engage-kiss-poster-ambient-v2\.webp/);
   assert.match(read("scripts/prepare-kisara-blog-ambient.mjs"), /\.blur\(22\)/);
   assert.doesNotMatch(page, /data-flashcard-(?:prev|next|pause|controls|status)/);
-  const css = postcss.parse(read("src/themes/kisara/styles/blog.css"));
-  assert.match(page, /kisara-blog-flashcard-stub/);
-  let imageMask = false;
-  css.walkRules(rule => {
-    if (rule.selector === ".kisara-blog-flashcard figure img") {
-      rule.walkDecls("mask-image", decl => { imageMask = decl.value.includes("transparent"); });
-    }
-    if (rule.selector === ".kisara-blog-flashcard-copy") {
-      rule.walkDecls(/mask/, () => assert.fail("softening must not mask the article text"));
-    }
-  });
-  assert.ok(imageMask);
+  assert.match(page, /const pickupPosts = posts\.slice\(0, 3\)/);
+  assert.match(page, /hidden=\{index !== 0\}[\s\S]*?<figure>[\s\S]*?kisara-blog-flashcard-caption/);
 });
 
 test("Bayron City window plates align with the skyline and stay out of the cast hit layer", async () => {

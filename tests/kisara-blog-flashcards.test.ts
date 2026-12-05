@@ -12,7 +12,6 @@ function fixture(size = 3, reduced = false, initial: { focused?: boolean; hoveri
   class Node extends EventTarget {
     dataset: Record<string, string> = {};
     attributes = new Map<string, string>();
-    style = { zIndex: "" };
     hidden = false;
     inert = false;
     textContent = "";
@@ -25,7 +24,7 @@ function fixture(size = 3, reduced = false, initial: { focused?: boolean; hoveri
     animate(frames: unknown, timing: unknown) {
       let complete!: () => void;
       const animation = {
-        frames, timing, cancelled: false,
+        frames, timing, target: this, cancelled: false,
         finished: new Promise<void>(resolve => { complete = resolve; }),
         finish: () => complete(),
         cancel() { this.cancelled = true; },
@@ -37,7 +36,9 @@ function fixture(size = 3, reduced = false, initial: { focused?: boolean; hoveri
   const root = new Node();
   const cards = Array.from({ length: size }, (_, i) => Object.assign(new Node(), {
     dataset: { flashcardTone: ["rose", "mint", "blue"][i % 3] },
+    querySelector: (selector: string) => selector === "img" ? images[i] : null,
   }));
+  const images = cards.map(() => new Node());
   const nodes = new Map([["count", new Node()]]);
   const wrappedRoot = Object.assign(root, {
     querySelectorAll: () => cards,
@@ -64,10 +65,10 @@ function fixture(size = 3, reduced = false, initial: { focused?: boolean; hoveri
     timers.delete(id);
     callback();
   };
-  return { root, cards, nodes, document, motion, window, timers, animations, controller, emit, fire };
+  return { root, cards, images, nodes, document, motion, window, timers, animations, controller, emit, fire };
 }
 
-test("Flashcards start static, rotate on one timer, and preserve the outgoing card until the new one lands", async () => {
+test("Film stills rotate on one timer without overlapping links or animating the caption", () => {
   const f = fixture();
   assert.equal(f.timers.size, 0);
   assert.equal(f.cards.filter(card => !card.inert).length, 1);
@@ -75,12 +76,12 @@ test("Flashcards start static, rotate on one timer, and preserve the outgoing ca
   f.fire();
   assert.equal(f.nodes.get("count")!.textContent, "02 / 03");
   assert.equal(f.nodes.size, 1, "only the count is needed; rotation has no manual controls");
-  assert.equal(f.cards.filter(card => !card.hidden).length, 2);
+  assert.equal(f.cards.filter(card => !card.hidden).length, 1);
   assert.equal(f.cards.filter(card => !card.inert).length, 1);
   assert.equal(f.cards[0].attributes.get("aria-hidden"), "true");
-  f.animations[0].finish();
-  await Promise.resolve();
-  assert.equal(f.cards.filter(card => !card.hidden).length, 1);
+  assert.equal(f.cards[0].hidden, true);
+  assert.equal(f.animations.length, 1);
+  assert.equal(f.animations[0].target, f.images[1]);
   assert.equal(f.cards[1].hidden, false);
   assert.equal(f.timers.size, 1);
   f.controller.cleanup();
@@ -163,7 +164,7 @@ test("Reduced motion keeps a static article, and changing the preference settles
   f.motion.matches = false;
   f.emit(f.motion, "change");
   f.fire();
-  assert.equal(f.cards.filter(card => !card.hidden).length, 2);
+  assert.equal(f.cards.filter(card => !card.hidden).length, 1);
   f.motion.matches = true;
   f.emit(f.motion, "change");
   assert.equal(f.timers.size, 0);
@@ -172,19 +173,17 @@ test("Reduced motion keeps a static article, and changing the preference settles
   f.controller.cleanup();
 });
 
-test("Overlapping timer swaps ignore a stale animation completion and deactivate to one visible card", async () => {
+test("A second timer cancels the old image animation without bringing its article back", () => {
   const f = fixture();
   f.controller.setActive(true);
   f.fire();
   f.fire();
   assert.equal(f.animations[0].cancelled, true);
-  f.animations[0].finish();
-  await Promise.resolve();
+  assert.equal(f.cards[1].hidden, true);
   assert.equal(f.cards[2].hidden, false);
   f.controller.setActive(false);
   assert.equal(f.cards.filter(card => !card.hidden).length, 1);
-  f.animations[1].finish();
-  await Promise.resolve();
+  assert.equal(f.animations[1].cancelled, true);
   assert.equal(f.cards[2].hidden, false);
   f.controller.cleanup();
 });
