@@ -36,9 +36,12 @@ function fixture(reduced = false, hash = "") {
   hero.dataset.videoState = "idle";
   const start = new Node();
   const skip = new Node();
+  const archiveTop = () => root.hasAttribute("data-works-archive") ? 94 : 814;
   let arrivals = 0, jumps = 0, focuses = 0;
+  const scrollTo = (top: number) => { window.scrollY = top; window.dispatchEvent(new Event("scroll")); };
   const workbench = Object.assign(new Node(), {
-    scrollIntoView() { jumps++; window.scrollY = 720; window.dispatchEvent(new Event("scroll")); },
+    getBoundingClientRect() { return { top: archiveTop() - window.scrollY }; },
+    scrollIntoView() { jumps++; scrollTo(archiveTop() - 94); },
     focus() { focuses++; }
   });
   const exits: ReturnType<typeof deferred>[] = [];
@@ -90,6 +93,7 @@ function fixture(reduced = false, hash = "") {
   const setTimer = (fn: () => void) => { const id = ++nextId; timers.set(id, fn); return id; };
   Object.assign(window, {
     matchMedia: () => motion,
+    scrollTo: ({ top }: { top: number }) => scrollTo(top),
     requestAnimationFrame: setTimer,
     cancelAnimationFrame: (id: number) => timers.delete(id)
   });
@@ -152,6 +156,8 @@ test("The first downward wheel decodes and plays once, and only a completed exit
   f.ended();
   assert.equal(f.hero.dataset.videoState, "complete");
   assert.equal(f.jumps, 1);
+  assert.equal(f.root.hasAttribute("data-works-archive"), true);
+  assert.equal(f.window.scrollY, 0, "The directory is below the header, without an offscreen film spacer");
   assert.equal(f.arrivals, 0);
   assert.equal(f.hero.hasAttribute("data-film-exit"), true);
   assert.equal(f.still.hasAttribute("data-video-still-ready"), false);
@@ -161,6 +167,7 @@ test("The first downward wheel decodes and plays once, and only a completed exit
   f.exits[0].resolve();
   await flush();
   assert.equal(f.hero.hasAttribute("data-film-exit"), false);
+  assert.equal(f.root.hasAttribute("data-works-archive"), true, "The animated curtain must not return to document flow");
   assert.equal(f.root.hasAttribute("data-works-arriving"), false);
   assert.equal(f.arrivals, 1);
   assert.equal(f.wheel(), false);
@@ -255,11 +262,22 @@ test("Deep links, skip, and an already scrolled document do not load or trap the
   scrolled.window.scrollY = 30;
   scrolled.emit(scrolled.window, "scroll");
   for (const f of [linked, skipped, scrolled]) {
+    assert.equal(f.root.hasAttribute("data-works-archive"), true);
     assert.equal(f.wheel(), false);
     assert.equal(f.video.loads, 0);
     assert.equal(f.jumps, 0);
     f.cleanup();
   }
+});
+
+test("Closing the stage preserves the reader's offset in an already reached archive", () => {
+  const f = fixture();
+  f.window.scrollY = 960;
+  f.emit(f.window, "scroll");
+  assert.equal(f.root.hasAttribute("data-works-archive"), true);
+  assert.equal(f.window.scrollY, 240);
+  assert.equal(f.jumps, 0);
+  f.cleanup();
 });
 
 test("Keyboard play hands focus to the archive; BFCache does not restart a finished film", () => {
@@ -282,6 +300,8 @@ test("Film layout uses one viewport and all three media layers share their crop"
   assert.match(media.toString(), /object-fit: cover/);
   assert.match(styles, /--index-screen: calc\(100svh \/ var\(--kisara-scale, 1\)\)/);
   assert.match(styles, /\.kisara-index-stage \{ min-height: var\(--index-screen\)/);
+  assert.match(styles, /\[data-works-archive\] \.kisara-index-stage \{ min-height: 0/);
+  assert.match(styles, /\[data-works-archive\] \.kisara-index-hero:not\(\[data-film-exit\]\) \{ display: none/);
   assert.match(styles, /data-video-state="complete"[\s\S]*data-video-still-ready/);
   assert.doesNotMatch(styles, /data-video-state="static"[^\n]*\.kisara-index-film-still/);
   for (const name of ["works-opening.mp4", "works-opening-first.webp", "works-opening-last.webp"]) {

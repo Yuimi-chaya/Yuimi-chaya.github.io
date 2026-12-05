@@ -46,6 +46,20 @@ export function bindWorksHero(root: HTMLElement) {
     root.removeAttribute("data-works-arriving");
   };
 
+  const showArchive = (align: boolean) => {
+    if (root.hasAttribute("data-works-archive")) return;
+    const before = align ? 0 : workbench.getBoundingClientRect().top;
+    root.setAttribute("data-works-archive", "");
+    if (align) {
+      workbench.scrollIntoView({ block: "start", behavior: "instant" });
+    } else {
+      // Keep a deep link or an already visible card at the same viewport offset.
+      const after = workbench.getBoundingClientRect().top;
+      const top = Math.max(0, window.scrollY + after - before);
+      if (Math.abs(window.scrollY - top) > 1) window.scrollTo({ top, behavior: "instant" });
+    }
+  };
+
   const handoff = (finished: boolean, jump: boolean) => {
     if (phase === "archive") return;
     if (phase === "exiting") { settle(); return; }
@@ -56,7 +70,7 @@ export function bindWorksHero(root: HTMLElement) {
       phase = "exiting";
       root.setAttribute("data-works-arriving", "");
       hero.setAttribute("data-film-exit", "");
-      workbench.scrollIntoView({ block: "start", behavior: "instant" });
+      showArchive(true);
       curtain = hero.animate([
         { transform: "translateY(0)" }, { transform: "translateY(-102%)" },
       ], { duration: 420, easing: "cubic-bezier(.23, 1, .32, 1)", fill: "both" });
@@ -64,7 +78,7 @@ export function bindWorksHero(root: HTMLElement) {
       const finish = () => { if (!signal.aborted && curtain === exit) settle(true); };
       exit.finished.then(finish, finish);
     } else {
-      if (jump) workbench.scrollIntoView({ block: "start", behavior: "instant" });
+      showArchive(jump);
       const focus = jump && !suspended && focusOnArrival;
       settle(jump && !suspended && !focus);
       if (focus) workbench.focus({ preventScroll: true });
@@ -154,7 +168,8 @@ export function bindWorksHero(root: HTMLElement) {
     }
   };
   const checkPosition = () => {
-    if ((phase === "armed" || phase === "film") && (!atHead() || hasDestination())) handoff(false, false);
+    if ((phase === "armed" || phase === "film") && !root.hasAttribute("data-works-archive")
+      && (!atHead() || hasDestination())) handoff(false, false);
   };
 
   video.muted = true;
@@ -163,7 +178,8 @@ export function bindWorksHero(root: HTMLElement) {
   if (video.currentTime > 0) {
     try { video.currentTime = 0; } catch {}
   }
-  if (!video.dataset.src || !atHead() || hasDestination()) settle();
+  if (root.hasAttribute("data-works-archive")) settle();
+  else if (!video.dataset.src || !atHead() || hasDestination()) handoff(false, false);
   else onMotion();
   const gate = { signal: input.signal };
   window.addEventListener("wheel", onWheel, { ...gate, passive: false });
