@@ -101,10 +101,10 @@ test("Kisara Works deep links point at the current page sections", () => {
   assert.doesNotMatch(page, /从一个小问题开始|kisara-archive-title/);
 });
 
-test("Works keeps the preferred English masthead and real project-side notes without portfolio statistics", () => {
-  assert.match(page, /id="kisara-works-heading" lang="en">WORKS<\/h1>/);
-  assert.match(page, /kisara-index-title-sub" aria-hidden="true">作品集<\/p>/);
-  assert.doesNotMatch(page, /built in|kisara-index-title-tail/);
+test("Works has an accessible page heading without a visible film masthead, and retains real project-side notes", () => {
+  assert.match(page, /<h1 class="kisara-index-page-heading" id="kisara-works-heading" lang="en">Works<\/h1>\s*<div class="kisara-index-stage">/);
+  assert.match(styles, /\.kisara-index-page-heading \{[^}]*clip-path: inset\(50%\)/);
+  assert.doesNotMatch(`${page}\n${styles}`, /kisara-index-hero-copy|kisara-index-byline|kisara-index-title-(?:main|tail|sub)/);
   assert.doesNotMatch(page, /FILES MATCHED|FILTER BY LINE|FEATURED FILE|kisara-index-stats|distinctLanguages/);
   assert.match(page, /class="kisara-index-workbench"[\s\S]*class="kisara-index-sidebar"[\s\S]*class="kisara-index-archive"/);
   assert.match(page, /data-works-margin-quote>\{featured\.note\}/);
@@ -153,7 +153,7 @@ test("Works mobile rules follow descending breakpoints and reduce covers every n
   assert.ok(pageBody.nodes.some((node) => node.type === "decl" && node.prop === "overflow-x" && node.value === "clip"));
   for (const selector of [
     ".kisara-index-asides-idle span", ".kisara-index-asides-play span",
-    ".kisara-index-film-poster", ".kisara-index-film-frame::after", ".kisara-index-hero-copy", ".kisara-index-card-peek",
+    ".kisara-index-film-poster", ".kisara-index-film-frame::after", ".kisara-index-card-peek",
     ".kisara-index-filters button::before", ".kisara-index-card-reveal summary svg"
   ]) assert.ok(reduced.includes(selector), selector);
   assert.doesNotMatch(runtime, /addEventListener\(["'](?:wheel|scroll)|scrollTo|scrollIntoView/);
