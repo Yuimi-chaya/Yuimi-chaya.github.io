@@ -102,9 +102,9 @@ test("Kisara Works deep links point at the current page sections", () => {
 });
 
 test("Works keeps the preferred English masthead and real project-side notes without portfolio statistics", () => {
-  assert.match(page, /kisara-index-title-main">WORKS/);
-  assert.match(page, /kisara-index-title-tail">built in <span>layers\.<\/span>/);
-  assert.match(page, /id="kisara-works-heading" lang="en"/);
+  assert.match(page, /id="kisara-works-heading" lang="en">WORKS<\/h1>/);
+  assert.match(page, /kisara-index-title-sub" aria-hidden="true">作品集<\/p>/);
+  assert.doesNotMatch(page, /built in|kisara-index-title-tail/);
   assert.doesNotMatch(page, /FILES MATCHED|FILTER BY LINE|FEATURED FILE|kisara-index-stats|distinctLanguages/);
   assert.match(page, /class="kisara-index-workbench"[\s\S]*class="kisara-index-sidebar"[\s\S]*class="kisara-index-archive"/);
   assert.match(page, /data-works-margin-quote>\{featured\.note\}/);
@@ -152,7 +152,8 @@ test("Works mobile rules follow descending breakpoints and reduce covers every n
   assert.ok(pageBody);
   assert.ok(pageBody.nodes.some((node) => node.type === "decl" && node.prop === "overflow-x" && node.value === "clip"));
   for (const selector of [
-    ".kisara-index-asides span", ".kisara-index-card-peek",
+    ".kisara-index-asides-idle span", ".kisara-index-asides-play span",
+    ".kisara-index-film-poster", ".kisara-index-film-frame::after", ".kisara-index-hero-copy", ".kisara-index-card-peek",
     ".kisara-index-filters button::before", ".kisara-index-card-reveal summary svg"
   ]) assert.ok(reduced.includes(selector), selector);
   assert.doesNotMatch(runtime, /addEventListener\(["'](?:wheel|scroll)|scrollTo|scrollIntoView/);
