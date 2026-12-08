@@ -168,7 +168,7 @@ test("the cover makes one quick rip, moving each hand with the paper and retirin
   const css = postcss.parse(sheet);
   const keys = (part: string) => (css.nodes.find(rule =>
     rule.type === "atrule" && rule.params === `kisara-game-cover-${part}`) as postcss.AtRule).nodes as postcss.Rule[];
-  assert.match(sheet, /--game-cover-duration:\s*640ms;/);
+  assert.match(sheet, /--game-cover-duration:\s*720ms;/);
   assert.match(sheet, /animation: kisara-game-cover-visibility var\(--game-cover-duration\) linear both;/);
   assert.match(sheet, /animation-duration: var\(--game-cover-duration\);/);
   const reveal = keys("reveal");
