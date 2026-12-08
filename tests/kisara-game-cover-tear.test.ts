@@ -168,9 +168,13 @@ test("the cover makes one quick rip, moving each hand with the paper and retirin
   const css = postcss.parse(sheet);
   const keys = (part: string) => (css.nodes.find(rule =>
     rule.type === "atrule" && rule.params === `kisara-game-cover-${part}`) as postcss.AtRule).nodes as postcss.Rule[];
-  assert.match(sheet, /--game-cover-duration:\s*400ms;/);
+  assert.match(sheet, /--game-cover-duration:\s*640ms;/);
   assert.match(sheet, /animation: kisara-game-cover-visibility var\(--game-cover-duration\) linear both;/);
   assert.match(sheet, /animation-duration: var\(--game-cover-duration\);/);
+  const reveal = keys("reveal");
+  const revealStart = Number(reveal[0].selector.split(",").at(-1)?.trim().replace("%", ""));
+  assert.match(sheet, /:is\(\.kisara-game-cover-mat, \.kisara-game-cover-figure\) \{ animation-name: kisara-game-cover-reveal;/);
+  assert.deepEqual(reveal.map(rule => rule.nodes.map(decl => decl.toString())), [["opacity: 1"], ["opacity: 0"]]);
   for (const [side, outward] of [["left", -1], ["right", 1]] as const) {
     const shared = css.nodes.find(rule => rule.type === "rule" &&
       rule.selector === `[data-game-cover-state="playing"] :is(.kisara-game-cover-leaf, .kisara-game-cover-fist).is-${side}`);
@@ -180,8 +184,10 @@ test("the cover makes one quick rip, moving each hand with the paper and retirin
     assert.match(poses[0].toString(), /transform: none/);
     const x = poses.slice(1).map(rule => outward * Number(rule.toString().match(/translate\((-?[\d.]+)%/)?.[1]));
     assert.ok(x[0] > 0 && x[1] > x[0], "the hands move out from the first pose without a recoil");
+    assert.ok(revealStart > Number.parseInt(poses[1].selector, 10), "the figure stays visible until the tear has started");
   }
-  assert.deepEqual(keys("figure").map(rule => rule.selector), ["from", "to"]);
+  assert.match(reveal[1].selector, /^(\d+)%, 100%$/);
+  assert.ok(Number.parseInt(reveal[1].selector, 10) < 88, "the figure leaves during the rip, before the final layer exit");
   assert.match(keys("visibility").at(-1)!.toString(), /100% \{ visibility: hidden; opacity: 0;/);
   const page = read("src/themes/kisara/pages/GamesPage.astro");
   const scene = read("src/themes/kisara/components/KisaraGameClueScene.astro");

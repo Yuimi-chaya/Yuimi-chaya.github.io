@@ -1,5 +1,5 @@
 .kisara-game-cover-tear {
-  --game-cover-duration: 400ms;
+  --game-cover-duration: 640ms;
   --game-cover-release: cubic-bezier(.23, 1, .32, 1);
   position: absolute;
   z-index: 20;
@@ -57,8 +57,7 @@
   animation-fill-mode: both;
 }
 
-[data-game-cover-state="playing"] .kisara-game-cover-mat { animation-name: kisara-game-cover-mat; }
-[data-game-cover-state="playing"] .kisara-game-cover-figure { animation-name: kisara-game-cover-figure; }
+[data-game-cover-state="playing"] :is(.kisara-game-cover-mat, .kisara-game-cover-figure) { animation-name: kisara-game-cover-reveal; }
 [data-game-cover-state="playing"] .kisara-game-cover-fibers { animation-name: kisara-game-cover-fibers; }
 [data-game-cover-state="playing"] :is(.kisara-game-cover-leaf, .kisara-game-cover-fist).is-left { animation-name: kisara-game-cover-rip-left; }
 [data-game-cover-state="playing"] :is(.kisara-game-cover-leaf, .kisara-game-cover-fist).is-right { animation-name: kisara-game-cover-rip-right; }
@@ -78,27 +77,23 @@
   to { visibility: hidden; }
 }
 
-@keyframes kisara-game-cover-mat {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-@keyframes kisara-game-cover-figure {
-  from { transform: none; opacity: 1; }
-  to { transform: translateY(-18%) scale(1.06); opacity: 0; }
+/* Leave the figure anchored behind the grip until the tear is already opening. */
+@keyframes kisara-game-cover-reveal {
+  0%, 24% { opacity: 1; }
+  68%, 100% { opacity: 0; }
 }
 
 /* The small opening near the grip leads straight into the full rip. */
 @keyframes kisara-game-cover-rip-left {
   0% { transform: none; animation-timing-function: linear; }
   14% { transform: translate(-5%, .65%) rotate(-1deg); }
-  100% { transform: translate(-174%, 8%) rotate(-13deg); }
+  100% { transform: translate(-128%, 6%) rotate(-11deg); }
 }
 
 @keyframes kisara-game-cover-rip-right {
   0% { transform: none; animation-timing-function: linear; }
   14% { transform: translate(4%, -.45%) rotate(.7deg); }
-  100% { transform: translate(180%, -7%) rotate(12deg); }
+  100% { transform: translate(132%, -5%) rotate(10deg); }
 }
 
 @keyframes kisara-game-cover-fibers {
