@@ -164,18 +164,25 @@ test("focus, click-through, scene change, reduced motion and navigation interrup
   }
 });
 
-test("the compiled effect moves each hand with its paper to the release point and hides for reduced motion", () => {
+test("the cover makes one quick rip, moving each hand with the paper and retiring the whole layer together", () => {
   const css = postcss.parse(sheet);
-  for (const [side, release] of [["left", "57%"], ["right", "59%"]]) {
-    const keys = (part: string) => css.nodes.find(rule =>
-      rule.type === "atrule" && rule.params === `kisara-game-cover-${side}-${part}`) as postcss.AtRule;
-    const poses = (part: string) => keys(part).nodes.map(rule => rule.toString());
-    const fist = poses("fist");
-    const leaf = poses("leaf");
-    assert.deepEqual(fist.slice(0, 4), leaf.slice(0, 4));
-    assert.ok(fist[3].startsWith(release));
-    assert.notEqual(fist[4], leaf[4]);
+  const keys = (part: string) => (css.nodes.find(rule =>
+    rule.type === "atrule" && rule.params === `kisara-game-cover-${part}`) as postcss.AtRule).nodes as postcss.Rule[];
+  assert.match(sheet, /--game-cover-duration:\s*400ms;/);
+  assert.match(sheet, /animation: kisara-game-cover-visibility var\(--game-cover-duration\) linear both;/);
+  assert.match(sheet, /animation-duration: var\(--game-cover-duration\);/);
+  for (const [side, outward] of [["left", -1], ["right", 1]] as const) {
+    const shared = css.nodes.find(rule => rule.type === "rule" &&
+      rule.selector === `[data-game-cover-state="playing"] :is(.kisara-game-cover-leaf, .kisara-game-cover-fist).is-${side}`);
+    assert.match(shared?.toString() ?? "", new RegExp(`animation-name: kisara-game-cover-rip-${side};`));
+    const poses = keys(`rip-${side}`);
+    assert.deepEqual(poses.map(rule => rule.selector), ["0%", "14%", "100%"]);
+    assert.match(poses[0].toString(), /transform: none/);
+    const x = poses.slice(1).map(rule => outward * Number(rule.toString().match(/translate\((-?[\d.]+)%/)?.[1]));
+    assert.ok(x[0] > 0 && x[1] > x[0], "the hands move out from the first pose without a recoil");
   }
+  assert.deepEqual(keys("figure").map(rule => rule.selector), ["from", "to"]);
+  assert.match(keys("visibility").at(-1)!.toString(), /100% \{ visibility: hidden; opacity: 0;/);
   const page = read("src/themes/kisara/pages/GamesPage.astro");
   const scene = read("src/themes/kisara/components/KisaraGameClueScene.astro");
   assert.match(page, /data-game-cover-state="pending">\s*<KisaraGameCoverTear/);

@@ -1,7 +1,6 @@
 .kisara-game-cover-tear {
-  --game-cover-duration: 1150ms;
+  --game-cover-duration: 400ms;
   --game-cover-release: cubic-bezier(.23, 1, .32, 1);
-  --game-cover-pull: cubic-bezier(.77, 0, .175, 1);
   position: absolute;
   z-index: 20;
   inset: 0;
@@ -25,7 +24,7 @@
 }
 
 .kisara-games[data-game-cover-state="playing"] .kisara-game-cover-tear {
-  animation: kisara-game-cover-visibility var(--game-cover-duration) step-end both;
+  animation: kisara-game-cover-visibility var(--game-cover-duration) linear both;
 }
 
 .kisara-games:has(#kisara-arcade-console:target, #kisara-arcade-title:target) .kisara-game-cover-tear {
@@ -61,14 +60,12 @@
 [data-game-cover-state="playing"] .kisara-game-cover-mat { animation-name: kisara-game-cover-mat; }
 [data-game-cover-state="playing"] .kisara-game-cover-figure { animation-name: kisara-game-cover-figure; }
 [data-game-cover-state="playing"] .kisara-game-cover-fibers { animation-name: kisara-game-cover-fibers; }
-[data-game-cover-state="playing"] .kisara-game-cover-leaf.is-left { animation-name: kisara-game-cover-left-leaf; }
-[data-game-cover-state="playing"] .kisara-game-cover-leaf.is-right { animation-name: kisara-game-cover-right-leaf; }
-[data-game-cover-state="playing"] .kisara-game-cover-fist.is-left { animation-name: kisara-game-cover-left-fist; }
-[data-game-cover-state="playing"] .kisara-game-cover-fist.is-right { animation-name: kisara-game-cover-right-fist; }
+[data-game-cover-state="playing"] :is(.kisara-game-cover-leaf, .kisara-game-cover-fist).is-left { animation-name: kisara-game-cover-rip-left; }
+[data-game-cover-state="playing"] :is(.kisara-game-cover-leaf, .kisara-game-cover-fist).is-right { animation-name: kisara-game-cover-rip-right; }
 
 @keyframes kisara-game-cover-visibility {
-  from { visibility: visible; }
-  to { visibility: hidden; }
+  0%, 88% { visibility: visible; opacity: 1; }
+  100% { visibility: hidden; opacity: 0; }
 }
 
 @keyframes kisara-game-cover-pending {
@@ -82,55 +79,32 @@
 }
 
 @keyframes kisara-game-cover-mat {
-  0%, 45% { opacity: 1; }
-  63%, 100% { opacity: 0; }
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 @keyframes kisara-game-cover-figure {
-  0%, 22% { transform: none; opacity: 1; }
-  41% { transform: translateY(.35%) scale(1.006); opacity: 1; }
-  56% { transform: translateY(-2.5%) scale(1.015); opacity: 1; }
-  68% { transform: translateY(-4%) scale(1); opacity: 1; }
-  86%, 100% { transform: translateY(-6%) scale(1.06); opacity: 0; }
+  from { transform: none; opacity: 1; }
+  to { transform: translateY(-18%) scale(1.06); opacity: 0; }
 }
 
-/* Each fist follows the leaf's exact transform until the paper releases. */
-@keyframes kisara-game-cover-left-leaf {
-  0%, 15% { transform: none; }
-  30% { transform: translateX(-1.6%) rotate(-.4deg); }
-  39% { transform: translateX(-1%) rotate(.1deg); animation-timing-function: var(--game-cover-pull); }
-  57% { transform: translate(-8.2%, .7%) rotate(-3deg); opacity: 1; }
-  100% { transform: translate(-185%, 12%) rotate(-14deg); opacity: 0; }
+/* The small opening near the grip leads straight into the full rip. */
+@keyframes kisara-game-cover-rip-left {
+  0% { transform: none; animation-timing-function: linear; }
+  14% { transform: translate(-5%, .65%) rotate(-1deg); }
+  100% { transform: translate(-174%, 8%) rotate(-13deg); }
 }
 
-@keyframes kisara-game-cover-left-fist {
-  0%, 15% { transform: none; }
-  30% { transform: translateX(-1.6%) rotate(-.4deg); }
-  39% { transform: translateX(-1%) rotate(.1deg); animation-timing-function: var(--game-cover-pull); }
-  57% { transform: translate(-8.2%, .7%) rotate(-3deg); opacity: 1; }
-  71%, 100% { transform: translate(-58%, 5%) rotate(-9deg); opacity: 0; }
-}
-
-@keyframes kisara-game-cover-right-leaf {
-  0%, 19% { transform: none; }
-  33% { transform: translateX(1.4%) rotate(.5deg); }
-  41% { transform: translateX(.9%) rotate(-.1deg); animation-timing-function: var(--game-cover-pull); }
-  59% { transform: translate(8.8%, -.4%) rotate(3.4deg); opacity: 1; }
-  100% { transform: translate(185%, -9%) rotate(14deg); opacity: 0; }
-}
-
-@keyframes kisara-game-cover-right-fist {
-  0%, 19% { transform: none; }
-  33% { transform: translateX(1.4%) rotate(.5deg); }
-  41% { transform: translateX(.9%) rotate(-.1deg); animation-timing-function: var(--game-cover-pull); }
-  59% { transform: translate(8.8%, -.4%) rotate(3.4deg); opacity: 1; }
-  73%, 100% { transform: translate(58%, -3%) rotate(9deg); opacity: 0; }
+@keyframes kisara-game-cover-rip-right {
+  0% { transform: none; animation-timing-function: linear; }
+  14% { transform: translate(4%, -.45%) rotate(.7deg); }
+  100% { transform: translate(180%, -7%) rotate(12deg); }
 }
 
 @keyframes kisara-game-cover-fibers {
-  0%, 46% { transform: scale(.95); opacity: 0; }
-  56% { transform: scale(1.08); opacity: 1; }
-  83%, 100% { transform: translateY(2%) scale(1.55) rotate(8deg); opacity: 0; }
+  0% { transform: scale(.95); opacity: 0; }
+  22% { transform: scale(1.08); opacity: 1; }
+  100% { transform: translateY(4%) scale(1.66) rotate(8deg); opacity: 0; }
 }
 
 @media (max-width: 680px) and (orientation: portrait) {
