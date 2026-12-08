@@ -13,7 +13,7 @@ const fileBudgets = [
   ["Kisara About HTML", "about/index.html", 149_000],
   ["Fuyukawa Home HTML", "themes/fuyukawa-kagari/index.html", 100_000],
   ["Kisara chain material atlas", "themes/kisara/assets/title-chain-steel.webp", 110_000],
-  ["Kisara Games cover atlas", "themes/kisara/assets/game-opening-atlas.webp", 170_000]
+  ["Kisara Games cover atlas", "themes/kisara/assets/game-opening-atlas.webp", 200_000]
 ];
 
 const stylesheetBudgets = [

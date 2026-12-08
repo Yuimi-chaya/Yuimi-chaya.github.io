@@ -2,10 +2,15 @@
 import atlas from "../data/game-opening-atlas.json";
 
 const source = "/themes/kisara/assets/game-opening-atlas.webp";
-const sprites = Object.entries(atlas.sprites).map(([name, { source: [x, y, width, height], atlas: [left, top] }]) => ({
-  name, x, y, width, height, viewBox: `${left} ${top} ${width} ${height}`,
+const sprites = Object.entries(atlas.sprites).map(([name, sprite]) => ({
+  name,
+  viewBox: sprite.atlas.join(" "),
 }));
-const figures = sprites.filter(({ name }) => name === "figure" || name.endsWith("-hand"));
+const figure = atlas.sprites.figure.placement;
+const hands = [
+  { name: "left-hand", side: "left", placement: atlas.sprites["left-hand"].placement },
+  { name: "right-hand", side: "right", placement: atlas.sprites["right-hand"].placement },
+];
 const leftEdge = "M333-950V-9l-14 27 16 22-10 28 26 18-12 20 16 42-11 26 14 27-8 19 14 32-12 28 26 27-4 16 25 28-1 12 20 19 4 13 23 11-4 12 25 12-2 8 20 8 3 14 18 8-6 16 16 23-4 17 19 25-6 16 26 23-2 40 16 18-9 46 19 47-13 67 20 45-8 1120";
 const rightEdge = "M746-950V-9l17 23-13 24 15 20-12 20 11 32-18 29 10 29-18 22 10 21-24 29 5 33-18 29 5 17-21 23-2 13-26 23 1 15-23 13-2 12-27 8-10 19-24 3-1 12-24 6-5 13-20 8 7 11-14 27 5 15-32 37 14 20-19 44 9 32-27 52 11 44-14 34 9 1118";
 ---
@@ -14,8 +19,8 @@ const rightEdge = "M746-950V-9l17 23-13 24 15 20-12 20 11 32-18 29 10 29-18 22 1
   <img src={source} data-game-cover-image width={atlas.width} height={atlas.height} alt="" decoding="async" fetchpriority="high" hidden />
   <svg class="kisara-game-cover-art" viewBox="0 0 1000 690" xmlns="http://www.w3.org/2000/svg" focusable="false">
     <metadata>
-      Reference and raster excerpts: Engage Kiss manga volume 1 cover, Bayron City Express / Itachi.
-      Local cutouts, cover compositing and animation for Yuimi Lab.
+      Reference and print excerpts: Engage Kiss manga volume 1 cover, Bayron City Express / Itachi.
+      Character and hand artwork generated from the reference; compositing and animation for Yuimi Lab.
     </metadata>
     <defs>
       <image id="game-cover-atlas" href={source} width={atlas.width} height={atlas.height} />
@@ -49,11 +54,9 @@ const rightEdge = "M746-950V-9l17 23-13 24 15 20-12 20 11 32-18 29 10 29-18 22 1
       <path d="M-2850-1000H3850V0H-2850Z" fill="#ef571f" />
     </g>
 
-    {figures.slice(0, 1).map(({ name, x, y, width, height }) => (
-      <g class="kisara-game-cover-figure">
-        <use href={`#game-cover-${name}`} x={x} y={y} width={width} height={height} />
-      </g>
-    ))}
+    <g class="kisara-game-cover-figure">
+      <use href="#game-cover-figure" x={figure[0]} y={figure[1]} width={figure[2]} height={figure[3]} />
+    </g>
 
     <g class="kisara-game-cover-leaf is-left">
       <use href="#game-cover-leaf-left" fill="#f25924" />
@@ -121,13 +124,13 @@ const rightEdge = "M746-950V-9l17 23-13 24 15 20-12 20 11 32-18 29 10 29-18 22 1
       <path d="M573 527 549 547l-29-7-21 16 2 18 26-13 32 4 38-17Z" fill="#ffeed1" stroke="#c18477" stroke-width="1.5" />
     </g>
 
-    {figures.slice(1).map(({ name, x, y, width, height }) => (
-      <g class:list={["kisara-game-cover-fist", name === "left-hand" ? "is-left" : "is-right"]}>
+    {hands.map(({ name, side, placement: [x, y, width, height] }) => (
+      <g class:list={["kisara-game-cover-fist", `is-${side}`]}>
         <use href={`#game-cover-${name}`} x={x} y={y} width={width} height={height} />
-        {name === "left-hand" ? (
-          <path d="M480 426 474 429l-6 8-8 5 8 3 12-4 9-12Z" fill="#fff3d8" stroke="#ad676d" stroke-width="1.2" />
+        {side === "left" ? (
+          <path d="M473 421c-7 1-9 5-13 6l-5 4 5 3 9-4 9-9Z" fill="#fff3d8" stroke="#ad676d" stroke-width="1" />
         ) : (
-          <path d="M501 456 509 455l9 6 6 10-7 2-6-7-12 3Z" fill="#fff0d4" stroke="#ad676d" stroke-width="1.2" />
+          <path d="m510 448 8 2 6 4-5 4-7-3-7 1Z" fill="#fff0d4" stroke="#ad676d" stroke-width="1" />
         )}
       </g>
     ))}

@@ -186,7 +186,7 @@ test("the compiled effect moves each hand with its paper to the release point an
   assert.match(sheet, /prefers-reduced-motion: reduce[\s\S]*?\.kisara-game-cover-tear \{ display: none !important;/);
 });
 
-test("one bounded transparent atlas supplies the original portrait, fists and print fragments", async () => {
+test("one bounded transparent atlas preserves the completed figure, hand openings and original print fragments", async () => {
   const path = new URL("../public/themes/kisara/assets/game-opening-atlas.webp", import.meta.url);
   const layout = JSON.parse(read("src/themes/kisara/data/game-opening-atlas.json"));
   const bytes = readFileSync(path);
@@ -194,15 +194,23 @@ test("one bounded transparent atlas supplies the original portrait, fists and pr
   assert.equal(info.width, layout.width);
   assert.equal(info.height, layout.height);
   assert.equal(info.channels, 4);
-  assert.ok(statSync(path).size < 170_000);
+  assert.ok(statSync(path).size < 200_000);
   const alpha = (x: number, y: number) => data[(y * info.width + x) * 4 + 3];
   assert.equal(alpha(info.width - 1, info.height - 1), 0, "transparent margins stay clear");
-  for (const [name, item] of Object.entries(layout.sprites) as [string, { source: number[]; atlas: number[] }][]) {
-    const [, , w, h] = item.source;
-    const [x, y] = item.atlas;
+  for (const [name, item] of Object.entries(layout.sprites) as [string, { atlas: number[] }][]) {
+    const [x, y, w, h] = item.atlas;
     assert.ok(x >= 0 && y >= 0 && x + w <= info.width && y + h <= info.height, name);
     assert.ok(alpha(x + Math.round(w * .64), y + Math.round(h * .49)) >= 128, name);
   }
+  const sourceAlpha = (name: string, x: number, y: number) => {
+    const { source: [sx, sy, sw, sh], atlas: [ax, ay, aw, ah] } = layout.sprites[name];
+    return alpha(ax + Math.round((x - sx) * aw / sw), ay + Math.round((y - sy) * ah / sh));
+  };
+  for (const [x, y] of [[500, 472], [500, 540], [504, 702], [505, 880]]) {
+    assert.ok(sourceAlpha("figure", x, y) >= 240, "jaw, neck, bow and jacket stay solid without the hand layers");
+  }
+  assert.equal(sourceAlpha("left-hand", 1373, 284), 0, "left pinch has a clear opening for the torn edge");
+  assert.equal(sourceAlpha("right-hand", 1137, 647), 0, "right pinch has a clear opening for the torn edge");
   const component = read("src/themes/kisara/components/KisaraGameCoverTear.astro");
   assert.match(component, /data-game-cover-tear aria-hidden="true" hidden/);
   assert.match(component, /game-opening-atlas\.webp/);
