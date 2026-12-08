@@ -1,0 +1,144 @@
+.kisara-game-cover-tear {
+  --game-cover-duration: 1150ms;
+  --game-cover-release: cubic-bezier(.23, 1, .32, 1);
+  --game-cover-pull: cubic-bezier(.77, 0, .175, 1);
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  overflow: clip;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.kisara-games:is([data-game-cover-state="pending"], [data-game-cover-state="loading"], [data-game-cover-state="playing"]) > .kisara-game-cover-tear {
+  display: block !important;
+}
+
+.kisara-games[data-game-cover-state="pending"] .kisara-game-cover-tear {
+  background: #f25924;
+  animation: kisara-game-cover-pending 1500ms step-end both;
+}
+
+.kisara-games[data-game-cover-state="loading"] .kisara-game-cover-tear {
+  background: #f25924;
+  animation: kisara-game-cover-loading 750ms step-end both;
+}
+
+.kisara-games[data-game-cover-state="playing"] .kisara-game-cover-tear {
+  animation: kisara-game-cover-visibility var(--game-cover-duration) step-end both;
+}
+
+.kisara-games:has(#kisara-arcade-console:target, #kisara-arcade-title:target) .kisara-game-cover-tear {
+  display: none !important;
+}
+
+.kisara-game-cover-art {
+  position: absolute;
+  top: -7%;
+  left: 50%;
+  width: min(calc(100% + 216px), calc(145svh / var(--kisara-scale, 1)), 1512px);
+  height: auto;
+  max-width: none;
+  overflow: visible;
+  transform: translateX(-50%);
+}
+
+.kisara-game-cover-mat,
+.kisara-game-cover-figure,
+.kisara-game-cover-leaf,
+.kisara-game-cover-fist,
+.kisara-game-cover-fibers {
+  transform-box: view-box;
+  transform-origin: 50% 58%;
+}
+
+[data-game-cover-state="playing"] .kisara-game-cover-art > g {
+  animation-duration: var(--game-cover-duration);
+  animation-timing-function: var(--game-cover-release);
+  animation-fill-mode: both;
+}
+
+[data-game-cover-state="playing"] .kisara-game-cover-mat { animation-name: kisara-game-cover-mat; }
+[data-game-cover-state="playing"] .kisara-game-cover-figure { animation-name: kisara-game-cover-figure; }
+[data-game-cover-state="playing"] .kisara-game-cover-fibers { animation-name: kisara-game-cover-fibers; }
+[data-game-cover-state="playing"] .kisara-game-cover-leaf.is-left { animation-name: kisara-game-cover-left-leaf; }
+[data-game-cover-state="playing"] .kisara-game-cover-leaf.is-right { animation-name: kisara-game-cover-right-leaf; }
+[data-game-cover-state="playing"] .kisara-game-cover-fist.is-left { animation-name: kisara-game-cover-left-fist; }
+[data-game-cover-state="playing"] .kisara-game-cover-fist.is-right { animation-name: kisara-game-cover-right-fist; }
+
+@keyframes kisara-game-cover-visibility {
+  from { visibility: visible; }
+  to { visibility: hidden; }
+}
+
+@keyframes kisara-game-cover-pending {
+  from { visibility: visible; }
+  to { visibility: hidden; }
+}
+
+@keyframes kisara-game-cover-loading {
+  from { visibility: visible; }
+  to { visibility: hidden; }
+}
+
+@keyframes kisara-game-cover-mat {
+  0%, 45% { opacity: 1; }
+  63%, 100% { opacity: 0; }
+}
+
+@keyframes kisara-game-cover-figure {
+  0%, 22% { transform: none; opacity: 1; }
+  41% { transform: translateY(.35%) scale(1.006); opacity: 1; }
+  55% { transform: translateY(-1%) scale(1.03); opacity: 1; }
+  78%, 100% { transform: translateY(-3.5%) scale(1.15); opacity: 0; }
+}
+
+/* Each fist follows the leaf's exact transform until the paper releases. */
+@keyframes kisara-game-cover-left-leaf {
+  0%, 15% { transform: none; }
+  30% { transform: translateX(-1.6%) rotate(-.4deg); }
+  39% { transform: translateX(-1%) rotate(.1deg); animation-timing-function: var(--game-cover-pull); }
+  57% { transform: translate(-8.2%, .7%) rotate(-3deg); opacity: 1; }
+  100% { transform: translate(-185%, 12%) rotate(-14deg); opacity: 0; }
+}
+
+@keyframes kisara-game-cover-left-fist {
+  0%, 15% { transform: none; }
+  30% { transform: translateX(-1.6%) rotate(-.4deg); }
+  39% { transform: translateX(-1%) rotate(.1deg); animation-timing-function: var(--game-cover-pull); }
+  57% { transform: translate(-8.2%, .7%) rotate(-3deg); opacity: 1; }
+  79%, 100% { transform: translate(-17%, 3%) rotate(-9deg); opacity: 0; }
+}
+
+@keyframes kisara-game-cover-right-leaf {
+  0%, 19% { transform: none; }
+  33% { transform: translateX(1.4%) rotate(.5deg); }
+  41% { transform: translateX(.9%) rotate(-.1deg); animation-timing-function: var(--game-cover-pull); }
+  59% { transform: translate(8.8%, -.4%) rotate(3.4deg); opacity: 1; }
+  100% { transform: translate(185%, -9%) rotate(14deg); opacity: 0; }
+}
+
+@keyframes kisara-game-cover-right-fist {
+  0%, 19% { transform: none; }
+  33% { transform: translateX(1.4%) rotate(.5deg); }
+  41% { transform: translateX(.9%) rotate(-.1deg); animation-timing-function: var(--game-cover-pull); }
+  59% { transform: translate(8.8%, -.4%) rotate(3.4deg); opacity: 1; }
+  81%, 100% { transform: translate(18%, 2%) rotate(9deg); opacity: 0; }
+}
+
+@keyframes kisara-game-cover-fibers {
+  0%, 46% { transform: scale(.95); opacity: 0; }
+  56% { transform: scale(1.08); opacity: 1; }
+  83%, 100% { transform: translateY(2%) scale(1.55) rotate(8deg); opacity: 0; }
+}
+
+@media (max-width: 680px) and (orientation: portrait) {
+  .kisara-game-cover-art {
+    top: -2%;
+    width: min(calc(100% + 330px), 905px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kisara-games[data-game-cover-state] .kisara-game-cover-tear { display: none !important; }
+}

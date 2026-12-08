@@ -17,7 +17,7 @@ import { Icon } from "astro-icon/components";
       <div class="kisara-event-board">
         <div class="kisara-game-camera-slot">
         <div class="kisara-event-photo-panel">
-          <div class="kisara-game-entry" data-game-entry>
+          <div class="kisara-game-entry" data-game-entry hidden>
             <div class="kisara-game-entry-label">
               <Icon name="tabler:user-scan" aria-hidden="true" />
               <span>PHOTO ARCHIVE / 0317</span>
@@ -186,6 +186,8 @@ import { Icon } from "astro-icon/components";
         const eventPhoto = this.querySelector<HTMLElement>(".kisara-event-photo");
         const eventImage = this.querySelector<HTMLImageElement>(".kisara-event-photo > img");
         const autofocus = this.querySelector<HTMLElement>("[data-event-af]");
+        const gamePage = this.closest<HTMLElement>("[data-kisara-games]");
+        const coverActive = () => gamePage?.dataset.gameCoverState === "playing";
 
         if (!hotspot || !clue || !reward || !closeButton || !playSecretButton || !saveSecretButton) return;
         this.reward = reward;
@@ -369,6 +371,7 @@ import { Icon } from "astro-icon/components";
           if (
             !cameraVisible
             || !cameraDecoded
+            || coverActive()
             || !["complete", "fallback"].includes(this.dataset.entryState ?? "")
             || cameraFocusFrame
             || (desktopCamera
@@ -536,6 +539,7 @@ import { Icon } from "astro-icon/components";
             || !eventPhoto
             || !cameraVisible
             || !cameraDecoded
+            || coverActive()
             || this.dataset.state !== "idle"
             || this.dataset.cameraTarget === "found"
           ) return;
@@ -626,7 +630,7 @@ import { Icon } from "astro-icon/components";
           setState("idle");
           armCameraFocus();
         };
-        this.closest("[data-kisara-games]")?.addEventListener("kisara:game-scene", () => {
+        gamePage?.addEventListener("kisara:game-scene", () => {
           const active = this.closest("[data-game-scene]")?.getAttribute("data-scene-position") === "active";
           cameraVisible = active;
           if (!active) {
@@ -650,6 +654,7 @@ import { Icon } from "astro-icon/components";
         beginSecretGrantCycle();
         setState("idle");
         armCameraFocus();
+        gamePage?.addEventListener("kisara:game-cover-finished", startCameraFocus, { signal });
         this.addEventListener("kisara:game-entry-ready", startCameraFocus, { signal });
         bindGameEntry(this, signal);
       }
