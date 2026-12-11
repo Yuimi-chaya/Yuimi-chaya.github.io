@@ -1966,7 +1966,7 @@ html[data-yuimi-performance="lite"] .kisara-event-reward-burst::before {
   }
 }
 
-/* Scene returns and retries open inside the existing frame without resizing it. */
+/* The activity opens inside its existing photo frame; layout dimensions stay fixed. */
 .kisara-game-entry {
   --entry-ease: cubic-bezier(0.23, 1, 0.32, 1);
   position: absolute;
@@ -2015,7 +2015,10 @@ html[data-yuimi-performance="lite"] .kisara-event-reward-burst::before {
 .kisara-game-entry [data-game-entry-retry] svg { width: 16px; height: 16px; }
 .kisara-game-entry [data-game-entry-retry]:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 .kisara-event-scene[data-entry-state="error"] .kisara-game-entry-track { visibility: hidden; }
+/* Failed module delivery must not leave a permanent cover over an already loaded photo. */
+.kisara-event-scene[data-entry-state="waiting"] .kisara-game-entry { animation: kisara-game-entry-fallback 1ms 6000ms forwards; }
 @keyframes kisara-game-film-loading { to { transform: translateX(100%); } }
+@keyframes kisara-game-entry-fallback { to { opacity: 0; visibility: hidden; } }
 
 .kisara-games[data-active-scene="0"] .kisara-game-scene-nav {
   border-color: #afa7bd66; background: #f5eff7; box-shadow: 0 3px 12px #44324b09; border-radius: 2px;

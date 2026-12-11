@@ -112,7 +112,6 @@ export function bindGamesPage(page) {
     const target = Math.max(0, Math.min(scenes.length - 1, index));
     if (target === activeScene || page.querySelector("dialog[open]")) return;
     const previous = activeScene;
-    const animated = previous !== -1 && !instant && !reducedMotion.matches && typeof scenes[target].animate === "function";
     const serial = ++transitionId;
     stopAnimations();
     if (previous === 1) unloadGame();
@@ -124,9 +123,7 @@ export function bindGamesPage(page) {
       scene.dataset.scenePosition = position === target ? "active" : position < target ? "before" : "after";
     });
     viewport.update();
-    page.dispatchEvent(new CustomEvent("kisara:game-scene", {
-      detail: { activeScene: target, previousScene: previous, animated }
-    }));
+    page.dispatchEvent(new CustomEvent("kisara:game-scene", { detail: { activeScene: target } }));
     page.querySelectorAll("[data-game-scene-jump]").forEach(link => {
       link.setAttribute("aria-current", String(Number(link.dataset.gameSceneJump) === target));
     });
@@ -140,7 +137,7 @@ export function bindGamesPage(page) {
       const destination = target === 1 ? selectors[activeGame] : scenes[0].querySelector("[data-game-scene-next]");
       destination?.focus({ preventScroll: true });
     }
-    if (!animated) return;
+    if (instant || reducedMotion.matches || previous === -1 || typeof scenes[target].animate !== "function") return;
     const direction = target > previous ? 1 : -1;
     const outgoing = scenes[previous];
     outgoing.hidden = false;

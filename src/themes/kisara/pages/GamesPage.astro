@@ -1,10 +1,8 @@
 ---
 import KisaraLayout from "../layouts/KisaraLayout.astro";
 import KisaraGameClueScene from "../components/KisaraGameClueScene.astro";
-import KisaraGameCoverTear from "../components/KisaraGameCoverTear.astro";
 import gamesStylesheet from "../styles/games.css?url";
 import gameInvestigationStylesheet from "../styles/game-investigation.css?url";
-import gameCoverStylesheet from "../styles/game-cover-tear.css?url";
 import { Icon } from "astro-icon/components";
 import { gamePicks } from "@/core/data/games";
 
@@ -15,9 +13,8 @@ const presentation = {
 } as const;
 ---
 
-<KisaraLayout title="Games | Kisara" description="Yuimi Lab 的小游戏收藏。" stylesheets={[gamesStylesheet, gameInvestigationStylesheet, gameCoverStylesheet]}>
-  <div class="kisara-games" data-kisara-games data-active-scene="0" data-scene-ready="true" data-game-cover-state="pending">
-    <KisaraGameCoverTear />
+<KisaraLayout title="Games | Kisara" description="Yuimi Lab 的小游戏收藏。" stylesheets={[gamesStylesheet, gameInvestigationStylesheet]}>
+  <div class="kisara-games" data-kisara-games data-active-scene="0" data-scene-ready="true">
     <nav class="kisara-game-scene-nav" aria-label="游戏页面场景">
       <a href="#kisara-game-investigation" data-game-scene-jump="0" aria-current="true"><Icon name="tabler:user-scan" aria-hidden="true" /><span>影像调查</span></a>
       <a href="#kisara-arcade-console" data-game-scene-jump="1" aria-current="false"><Icon name="tabler:device-gamepad-2" aria-hidden="true" /><span>街机厅</span></a>
@@ -117,29 +114,20 @@ const presentation = {
       .kisara-games[data-scene-ready] { display: block; height: auto; overflow: visible; }
       .kisara-games[data-scene-ready] > [data-game-scene] { height: calc(100svh / var(--kisara-scale, 1)); }
       .kisara-games #kisara-arcade-console[hidden] { display: grid !important; }
-      .kisara-games[data-game-cover-state] .kisara-game-cover-tear { display: none !important; }
+      .kisara-games .kisara-game-entry { display: none; }
     </style>
   </noscript>
   <script>
-    import { bindGameCoverTear } from "../lib/gameCoverTear.ts";
-
-    const initialized = new WeakSet<HTMLElement>();
-    const prepareGames = () => {
+    document.addEventListener("astro:page-load", () => {
       const root = document.querySelector<HTMLElement>("[data-kisara-games]");
       if (!root) return;
-      bindGameCoverTear(root);
-      if (initialized.has(root)) return;
-      initialized.add(root);
-      void import("../lib/gamesPage.js").then(({ bindGamesPage }) => {
+      import("../lib/gamesPage.js").then(({ bindGamesPage }) => {
         if (root.isConnected) bindGamesPage(root);
       }).catch(error => {
         if (!root.isConnected) return;
         window.__yuimiKisaraInnerCleanup?.();
         console.error("Kisara games interaction failed to load", error);
       });
-    };
-    document.addEventListener("astro:after-swap", prepareGames);
-    document.addEventListener("astro:page-load", prepareGames);
-    prepareGames();
+    });
   </script>
 </KisaraLayout>
