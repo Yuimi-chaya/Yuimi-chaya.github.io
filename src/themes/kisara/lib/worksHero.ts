@@ -11,7 +11,7 @@ export function bindWorksHero(root: HTMLElement) {
   const { signal } = lifecycle;
   const input = new AbortController();
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const playButton = hero.querySelector<HTMLButtonElement>("[data-works-play]");
+  const surface = hero.querySelector<HTMLButtonElement>("[data-works-start]");
   const skip = hero.querySelector<HTMLAnchorElement>("[data-works-skip]");
   bindVideoStill(video, hero.querySelector<HTMLImageElement>(".kisara-index-film-still"), signal);
   let phase: "armed" | "film" | "exiting" | "archive" = "armed";
@@ -39,7 +39,7 @@ export function bindWorksHero(root: HTMLElement) {
     input.abort();
     hero.removeAttribute("data-film-gated");
     hero.removeAttribute("data-film-exit");
-    if (playButton) playButton.hidden = true;
+    if (surface) surface.hidden = true;
     curtain?.cancel();
     curtain = undefined;
     if (enter) root.dispatchEvent(new Event("yuimi:works-film-finished"));
@@ -124,7 +124,7 @@ export function bindWorksHero(root: HTMLElement) {
     if (phase !== "armed" || motion.matches || suspended || !atHead() || hasDestination()) return;
     phase = "film";
     focusOnArrival = focus;
-    if (playButton) playButton.hidden = true;
+    if (surface) surface.hidden = true;
     void play();
   };
   const onWheel = (event: WheelEvent) => {
@@ -162,7 +162,7 @@ export function bindWorksHero(root: HTMLElement) {
     if (motion.matches && phase === "film") handoff(false, true);
     else if (motion.matches && phase === "exiting") settle();
     else if (phase === "armed") {
-      if (playButton) playButton.hidden = motion.matches;
+      if (surface) surface.hidden = motion.matches;
       if (motion.matches) hero.removeAttribute("data-film-gated");
       else hero.setAttribute("data-film-gated", "");
     }
@@ -175,6 +175,7 @@ export function bindWorksHero(root: HTMLElement) {
   video.muted = true;
   state("idle");
   hero.removeAttribute("data-frame-ready");
+  hero.toggleAttribute("data-film-suspended", suspended);
   if (video.currentTime > 0) {
     try { video.currentTime = 0; } catch {}
   }
@@ -192,7 +193,7 @@ export function bindWorksHero(root: HTMLElement) {
   window.addEventListener("hashchange", checkPosition, gate);
   workbench.addEventListener("focusin", () => handoff(false, false), gate);
   skip?.addEventListener("click", () => handoff(false, false), gate);
-  playButton?.addEventListener("click", event => begin(event.detail === 0), gate);
+  surface?.addEventListener("click", event => begin(event.detail === 0), gate);
   motion.addEventListener("change", onMotion, { signal });
   document.addEventListener("visibilitychange", () => onSuspend(document.hidden), { signal });
   window.addEventListener("pagehide", () => onSuspend(true), { signal });

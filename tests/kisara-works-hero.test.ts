@@ -28,8 +28,8 @@ class Node extends EventTarget {
   toggleAttribute(name: string, value: boolean) { if (value) this.setAttribute(name, ""); else this.removeAttribute(name); }
 }
 
-function fixture(reduced = false, hash = "") {
-  const document = Object.assign(new Node(), { hidden: false });
+function fixture(reduced = false, hash = "", hidden = false) {
+  const document = Object.assign(new Node(), { hidden });
   const window = Object.assign(new Node(), { scrollY: 0, location: { hash } });
   const root = new Node();
   const hero = new Node();
@@ -87,7 +87,7 @@ function fixture(reduced = false, hash = "") {
   root.nodes.set("[data-works-intro]", hero);
   root.nodes.set("[data-works-workbench]", workbench);
   hero.nodes.set("[data-works-intro-video]", video);
-  hero.nodes.set("[data-works-play]", start);
+  hero.nodes.set("[data-works-start]", start);
   hero.nodes.set("[data-works-skip]", skip);
   hero.nodes.set(".kisara-index-film-still", still);
   const setTimer = (fn: () => void) => { const id = ++nextId; timers.set(id, fn); return id; };
@@ -189,6 +189,41 @@ test("Touch starts on an upward swipe, without intercepting a pinch", () => {
   f.cleanup();
 });
 
+test("A pointer click opens the picture once and keeps the upward curtain", async () => {
+  const f = fixture();
+  assert.equal(f.start.hidden, false);
+  assert.equal(f.video.loads, 0);
+  f.emit(f.start, "click", { detail: 1 });
+  assert.equal(f.start.hidden, true);
+  assert.equal(f.hero.dataset.videoState, "loading");
+  f.emit(f.start, "click", { detail: 2 });
+  f.wheel();
+  assert.equal(f.plays.length, 1);
+  f.frame();
+  await flush();
+  f.ended();
+  assert.equal(f.exits.length, 1);
+  assert.equal(f.focuses, 0);
+  f.exits[0].resolve();
+  await flush();
+  assert.equal(f.arrivals, 1);
+  assert.equal(f.root.hasAttribute("data-works-archive"), true);
+  f.cleanup();
+});
+
+test("Background entry pauses the waiting scene without queuing playback", () => {
+  const f = fixture(false, "", true);
+  assert.equal(f.hero.hasAttribute("data-film-suspended"), true);
+  f.emit(f.start, "click", { detail: 1 });
+  assert.equal(f.plays.length, 0);
+  f.document.hidden = false;
+  f.emit(f.document, "visibilitychange");
+  assert.equal(f.hero.hasAttribute("data-film-suspended"), false);
+  assert.equal(f.hero.dataset.videoState, "idle");
+  assert.equal(f.plays.length, 0);
+  f.cleanup();
+});
+
 test("Only requested playback resumes after a background tab; a stale rejection has no effect", async () => {
   const f = fixture();
   f.wheel();
@@ -223,6 +258,8 @@ test("Reduced motion leaves the first poster static and allows ordinary scrollin
   assert.equal(f.video.loads, 0);
   assert.equal(f.hero.dataset.videoState, "idle");
   assert.equal(f.start.hidden, true);
+  f.emit(f.start, "click", { detail: 1 });
+  assert.equal(f.plays.length, 0);
   f.motion.matches = false;
   f.motion.dispatchEvent(new Event("change"));
   assert.equal(f.plays.length, 0);
@@ -259,6 +296,7 @@ test("Deep links, skip, and an already scrolled document do not load or trap the
   const skipped = fixture();
   const scrolled = fixture();
   assert.equal(skipped.emit(skipped.skip, "click"), false);
+  assert.equal(skipped.start.hidden, true);
   scrolled.window.scrollY = 30;
   scrolled.emit(scrolled.window, "scroll");
   for (const f of [linked, skipped, scrolled]) {
@@ -315,4 +353,20 @@ test("Film layout uses one viewport and all three media layers share their crop"
   assert.doesNotMatch(page, /\bautoplay\b|\bloop\b|worksHero[^"']*\?url/);
   assert.match(page, /entry !== generation/);
   assert.match(page, /releaseIndex\(\);[\s\S]*releaseHero\(\);/);
+});
+
+test("The first frame loops only while armed, with an accessible full-frame target and a separate directory link", () => {
+  const page = read("src/themes/kisara/pages/ProjectsPage.astro");
+  const idleAsides = page.match(/class="kisara-index-asides kisara-index-asides-idle" aria-hidden="true">([\s\S]*?)<\/div>/)?.[1];
+  const playAsides = page.match(/class="kisara-index-asides kisara-index-asides-play" aria-hidden="true">([\s\S]*?)<\/div>/)?.[1];
+  assert.equal(idleAsides?.match(/<span\b/g)?.length, 6);
+  assert.equal(playAsides?.match(/<span\b/g)?.length, 4);
+  assert.match(page, /<button class="kisara-index-film-surface" type="button" data-works-start aria-label="播放片头" hidden><\/button>/);
+  assert.doesNotMatch(page, /data-works-play|tabler:player-play/);
+  assert.match(styles, /\.kisara-index-film-surface \{[^}]*inset: 0 calc\(50% - 50vw/);
+  assert.match(styles, /\.kisara-index-film-surface:focus-visible/);
+  assert.match(styles, /\[data-film-gated\]\[data-video-state="idle"\] \.kisara-index-film-poster \{\s*animation: kisara-works-hold [^;]*infinite/);
+  assert.match(styles, /\[data-film-gated\]\[data-video-state="idle"\] \.kisara-index-asides-idle span \{\s*animation: kisara-works-idle-aside [^;]*infinite/);
+  assert.match(styles, /\[data-video-state="playing"\] \.kisara-index-asides-play span \{\s*animation: kisara-works-aside [^;]*both;/);
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*\.kisara-index-asides-play span \{ animation: none/);
 });
