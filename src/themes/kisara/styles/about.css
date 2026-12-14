@@ -1724,7 +1724,7 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
 
 .kisara-me-memory-copy.is-departure {
   display: grid;
-  grid-template-columns: min(calc(26.2vw / var(--kisara-scale, 1)), 29.7rem) minmax(0, 1fr) 38%;
+  grid-template-columns: minmax(280px, 0.72fr) minmax(360px, 0.88fr) minmax(300px, 1fr);
   grid-template-rows: 1fr auto;
   align-items: center;
   color: #18213a;
@@ -1740,14 +1740,6 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
     linear-gradient(90deg, rgba(247, 243, 237, 0.9), transparent);
 }
 
-@media (min-width: 801px) {
-  .kisara-me-memory[data-me-memory="departure"] .kisara-me-memory-visual {
-    left: 8%;
-    right: -8%;
-    mask-image: linear-gradient(90deg, transparent, black 20%);
-  }
-  .kisara-me-memory[data-me-memory="departure"] .kisara-me-memory-visual img { object-position: 55% center; }
-}
 .is-departure header { grid-column: 1; }
 .is-departure header > p:last-child { color: #5b6274; }
 .is-departure .kisara-me-memory-kicker { color: #4d5870; }
@@ -1755,15 +1747,16 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
   color: #777c86;
   text-shadow: 0 1px rgba(255, 255, 255, 0.7), 0 0 18px rgba(91, 98, 116, 0.12);
 }
+.is-departure .kisara-me-flight-instrument { grid-column: 2; }
+
 .kisara-me-flight-instrument {
-  grid-column: 2;
   --flight-roll: 0;
   --flight-tilt: 0;
   position: relative;
   align-self: center;
   justify-self: start;
   width: min(calc(28vw / var(--kisara-scale, 1)), 350px);
-  height: min(calc(46vh / var(--kisara-scale, 1)), 285px);
+  height: min(calc(46vh / var(--kisara-scale, 1)), 350px);
   transform: perspective(900px)
     rotateX(calc(var(--flight-tilt) * -2.2deg))
     rotateY(calc(var(--flight-roll) * 2.8deg));
@@ -1822,6 +1815,11 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
   transition: transform 190ms ease-out;
 }
 
+.kisara-me-flight-dial > i,
+.kisara-me-flight-dial > b {
+  display: none;
+}
+
 .kisara-me-flight-manifest {
   position: absolute;
   inset: 0;
@@ -1833,88 +1831,50 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
   transition: transform 170ms ease-out;
 }
 
-
 .kisara-me-flight-manifest li {
+  --flight-turn: 0deg;
   position: absolute;
-  top: var(--altitude);
-  left: var(--reach);
-  width: max-content;
-  transform: translate(-100%, -50%) rotate(var(--bank));
-  transform-origin: right;
-  text-align: right;
-  opacity: 0;
-}
-.kisara-me-flight-manifest li:nth-child(1) { --altitude: 10%; --reach: 39%; --bank: -7deg; }
-.kisara-me-flight-manifest li:nth-child(2) { --altitude: 36%; --reach: 46%; --bank: -3deg; }
-.kisara-me-flight-manifest li:nth-child(3) { --altitude: 64%; --reach: 46%; --bank: 3deg; }
-.kisara-me-flight-manifest li:nth-child(4) { --altitude: 90%; --reach: 39%; --bank: 7deg; }
-[data-scene-position="active"] .kisara-me-flight-manifest li { opacity: 1; }
-.kisara-me-flight-manifest a {
   display: block;
-  padding: 5px;
-  color: #19233d;
+  width: clamp(104px, calc(9vw / var(--kisara-scale, 1)), 132px);
+  min-height: 44px;
+  padding: 3px 4px;
+  opacity: 0;
+  text-shadow: 0 1px rgba(255, 255, 255, 0.58);
+  transform: translate(-50%, -50%) rotate(var(--flight-turn)) scale(0.82);
+  transition: opacity 360ms ease, transform 620ms cubic-bezier(0.16, 0.82, 0.18, 1);
+}
+
+.kisara-me-flight-manifest li:nth-child(1) { top: 11%; left: 43%; --flight-turn: -7deg; }
+.kisara-me-flight-manifest li:nth-child(2) { top: 29%; left: 68%; --flight-turn: -3deg; }
+.kisara-me-flight-manifest li:nth-child(3) { top: 71%; left: 68%; --flight-turn: 3deg; }
+.kisara-me-flight-manifest li:nth-child(4) { top: 89%; left: 43%; --flight-turn: 7deg; }
+
+.kisara-me-memory[data-me-memory="departure"][data-scene-position="active"] .kisara-me-flight-manifest li {
+  opacity: 1;
+  transform: translate(-50%, -50%) rotate(var(--flight-turn)) scale(1);
+}
+
+.kisara-me-memory[data-me-memory="departure"][data-scene-position="active"] .kisara-me-flight-manifest li:nth-child(1) { transition-delay: 300ms; }
+.kisara-me-memory[data-me-memory="departure"][data-scene-position="active"] .kisara-me-flight-manifest li:nth-child(2) { transition-delay: 350ms; }
+.kisara-me-memory[data-me-memory="departure"][data-scene-position="active"] .kisara-me-flight-manifest li:nth-child(3) { transition-delay: 400ms; }
+.kisara-me-memory[data-me-memory="departure"][data-scene-position="active"] .kisara-me-flight-manifest li:nth-child(4) { transition-delay: 450ms; }
+
+.kisara-me-flight-manifest a {
+  display: grid;
+  gap: 5px;
+  color: inherit;
   text-decoration: none;
-  text-shadow: 0 1px 2px white, 0 0 5px #fffaf1;
 }
-.kisara-me-flight-manifest a:is(:hover,:focus-visible) { color: #a21d45; }
-.kisara-me-flight-manifest span { color: #385485; font: 700 .7rem monospace; }
-.kisara-me-flight-manifest strong { font: 700 1.04rem Georgia, serif; }
-.kisara-me-flight-manifest small { display: block; margin-top: 3px; font-size: .78rem; }
-@media (min-width: 801px) and (max-width: 1140px) {
-  .is-departure .kisara-me-flight-manifest strong { font-size: .95rem; }
-  .kisara-me-memory[data-me-memory="departure"] .kisara-me-memory-visual img { object-position: 46% center; }
-  .kisara-me-memory[data-me-memory="departure"] { background: #f7f3ed; }
-  .kisara-me-memory-copy.is-departure::before { right: 56%; }
-  .kisara-me-memory-copy.is-departure > footer { display: none; }
-  .kisara-me[data-active-scene="1"] .kisara-me-rail { top: auto; bottom: 62px; transform: none; display: block; }
-  .kisara-me[data-active-scene="1"] .kisara-me-rail > div { grid-template-columns: repeat(6, auto); }
-  .kisara-me[data-active-scene="1"] .kisara-me-rail button { grid-template-columns: auto; padding-inline: 6px; }
-  .kisara-me[data-active-scene="1"] .kisara-me-rail button > i { justify-self: center; }
-  .kisara-me[data-active-scene="1"] .kisara-me-rail-track { display: none; }
+.kisara-me-flight-manifest a:is(:hover, :focus-visible) { color: #a21d45; }
+.kisara-me-flight-manifest span {
+  position: absolute;
+  top: -4px;
+  left: 3px;
+  color: #4d628e;
+  font: 800 0.5rem/1 "Courier New", Courier, monospace;
 }
-@media (min-width: 801px) and (max-width: 1140px) and (max-aspect-ratio: 4/3) {
-  .kisara-me-memory[data-me-memory="departure"] .kisara-me-memory-visual {
-    max-height: calc(68vw / var(--kisara-scale, 1));
-    mask-image: linear-gradient(90deg, transparent, black 20%), linear-gradient(black 88%, transparent);
-    mask-composite: intersect;
-  }
-}
-@media (min-width: 801px) {
-  .kisara-me-flight-manifest li {
-    left: calc(59% - var(--reach));
-    transform: translateY(-50%) rotate(calc(-1 * var(--bank)));
-    transform-origin: left;
-    text-align: left;
-  }
-  .kisara-me-flight-dial {
-    left: -39%;
-    right: 39%;
-    scale: -1 1;
-    transform-origin: center;
-    mask-image: linear-gradient(transparent 11%, black 24% 76%, transparent 89%);
-  }
-}
-@media (min-width: 801px) and (max-width: 1499px) {
-  .is-departure .kisara-me-flight-manifest small { display: none; }
-  .kisara-me-flight-instrument { width: calc(20vw / var(--kisara-scale, 1)); height: calc(17vw / var(--kisara-scale, 1)); }
-}
-@media (min-width: 801px) and (max-width: 1050px) {
-  .kisara-me-memory-copy.is-departure { grid-template-columns: 28% 34% 38%; }
-  .is-departure .kisara-me-flight-manifest span { display: none; }
-}
-@media (min-width: 801px) and (max-width: 1750px) {
-  .kisara-me-memory[data-me-memory="departure"] .kisara-me-memory-visual { left: 11%; right: -11%; }
-}
-@media (min-width: 1051px) and (max-height: 720px) {
-  .kisara-me-memory-copy.is-departure { grid-template-columns: min(calc(23.3vw / var(--kisara-scale, 1)), 23rem) minmax(0, 1fr) 38%; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .kisara-me-flight-manifest li { transition: opacity .35s ease, translate .55s ease; translate: -9px 0; }
-  [data-scene-position="active"] .kisara-me-flight-manifest li { translate: 0; transition-delay: calc(180ms + var(--altitude-delay, 0ms)); }
-  .kisara-me-flight-manifest li:nth-child(2) { --altitude-delay: 55ms; }
-  .kisara-me-flight-manifest li:nth-child(3) { --altitude-delay: 110ms; }
-  .kisara-me-flight-manifest li:nth-child(4) { --altitude-delay: 165ms; }
-}
+.kisara-me-flight-manifest strong { font: 650 0.75rem/1.05 Georgia, "Times New Roman", serif; }
+.kisara-me-flight-manifest small { color: #747b8c; font-size: 0.53rem; }
 
 .is-departure > footer {
   grid-column: 1 / 3;
@@ -3290,6 +3250,7 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
 @media (max-width: 1050px) {
   .kisara-me-memory-copy { padding-inline: 58px 90px; }
   .kisara-me-memory-copy h2 { font-size: clamp(3.1rem, calc(5.8vw / var(--kisara-scale, 1)), 5.6rem); }
+  .kisara-me-memory-copy.is-departure { grid-template-columns: minmax(250px, 0.72fr) minmax(330px, 0.95fr) minmax(100px, 0.5fr); }
   .kisara-me-memory-copy.is-ritual { grid-template-columns: minmax(0, 1fr) minmax(350px, 0.72fr); }
   .kisara-me-memory-copy.is-condition { grid-template-columns: minmax(300px, 0.72fr) minmax(350px, 0.92fr); }
 }
@@ -3313,12 +3274,7 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
 
   .kisara-me-memory-visual img { transform: scale(1.055); }
   .kisara-me-memory[data-scene-position="active"] .kisara-me-memory-visual img { transform: scale(1.025); }
-  .kisara-me-memory[data-me-memory="departure"] .kisara-me-memory-visual img {
-    object-position: 67% center;
-    height: 37%;
-    mask-image: linear-gradient(black 74%, transparent);
-  }
-  .kisara-me-memory[data-me-memory="departure"] .kisara-me-memory-visual { background: #f7f3ed; }
+  .kisara-me-memory[data-me-memory="departure"] .kisara-me-memory-visual img { object-position: 63% center; }
   .kisara-me-memory[data-me-memory="ritual"] .kisara-me-memory-visual img { object-position: 43% center; }
   .kisara-me-memory[data-me-memory="amendment"] .kisara-me-memory-visual img { object-position: 49% center; }
   .kisara-me-memory[data-me-memory="sunrise"] .kisara-me-memory-visual img { object-position: 50% center; }
@@ -3335,7 +3291,7 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
     gap: 18px;
   }
 
-  .kisara-me-memory-copy.is-departure::before { display: none; }
+  .kisara-me-memory-copy.is-departure::before { inset: 35% 0 0; background: linear-gradient(180deg, transparent, rgba(247, 243, 237, 0.88) 27%, rgba(247, 243, 237, 0.98)); }
   .is-departure header,
   .is-departure .kisara-me-flight-instrument,
   .is-departure > footer,
@@ -3350,17 +3306,20 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
   .kisara-me-memory[data-me-memory="condition"] .kisara-me-memory-grade { background: linear-gradient(180deg, rgba(255, 247, 246, 0.08), rgba(255, 247, 246, 0.36) 45%, rgba(249, 240, 240, 0.96) 72%); }
 
   .kisara-me-flight-instrument {
-    flex: none;
-    width: min(100%, 360px);
-    height: 244px;
+    flex: 0 0 auto;
+    width: min(calc(82vw / var(--kisara-scale, 1)), 340px);
+    height: min(calc(37vh / var(--kisara-scale, 1)), 300px);
     margin-inline: auto;
-    transform: none;
+    margin-left: auto;
   }
-
-  .kisara-me-flight-manifest li { left: calc(var(--reach) + 10%); }
-  .kisara-me-flight-dial { left: 18%; }
-  .kisara-me-flight-manifest strong { font-size: 1rem; }
-  .kisara-me-flight-manifest small { font-size: .81rem; margin-top: 3px; }
+  .kisara-me-flight-manifest li {
+    grid-template-columns: 24px minmax(0, 1fr);
+    width: 88px;
+    min-height: 38px;
+    padding: 0;
+  }
+  .kisara-me-flight-manifest strong { font-size: 0.58rem; }
+  .kisara-me-flight-manifest small { display: none; }
   .is-departure > footer { display: none; }
   .is-ritual > footer { display: none; }
   .kisara-me-contract-bloom { display: none; }
@@ -3428,7 +3387,7 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
 }
 
 @media (max-width: 800px) {
-  .kisara-me-memory-copy:is(.is-departure, .is-ritual) {
+  .kisara-me-memory-copy.is-ritual {
     padding-inline: 18px;
     padding-bottom: 126px;
     align-items: center;
@@ -3444,14 +3403,10 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
 }
 
 @media (max-width: 800px) and (max-height: 700px) {
-  .kisara-me-memory-copy:is(.is-departure, .is-ritual) { padding-top: 42px; }
+  .kisara-me-memory-copy.is-ritual { padding-top: 42px; }
 
-  .kisara-me-memory-copy:is(.is-departure, .is-ritual) h2 { margin-top: 9px; font-size: 1.95rem; }
-  .kisara-me-memory-copy:is(.is-departure, .is-ritual) header > p:last-child { margin-top: 9px; }
-  .kisara-me-flight-instrument { height: 200px; }
-  .is-departure .kisara-me-memory-kicker, .is-departure header > p:last-child { display: none; }
-  .kisara-me-memory[data-me-memory="departure"] .kisara-me-memory-visual img { height: 33%; }
-  .kisara-me-flight-manifest small { font-size: .74rem; }
+  .kisara-me-memory-copy.is-ritual h2 { margin-top: 9px; font-size: 1.95rem; }
+  .kisara-me-memory-copy.is-ritual header > p:last-child { margin-top: 9px; }
 
 }
 
@@ -3476,8 +3431,6 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
 
 @media (min-width: 801px) and (max-height: 650px) {
   .kisara-me-memory-copy.is-sunrise { padding-top: 48px; }
-  .kisara-me-memory-copy.is-departure { padding-block: 45px 78px; }
-  .is-departure > footer { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
