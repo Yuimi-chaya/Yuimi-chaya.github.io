@@ -3,6 +3,7 @@ import test from "node:test";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import { advanceGateAutoplay, gateAutoplayDuration, gateAutoplayShotDurations } from "../src/themes/kisara/lib/gateAutoplay.ts";
+import { nextOilFrame } from "../src/themes/kisara/lib/titleOil.ts";
 import { memoryTimeline } from "../src/themes/kisara/lib/gateStory.ts";
 
 const home = readFileSync(new URL("../src/themes/kisara/pages/HomePage.astro", import.meta.url), "utf8");
@@ -37,6 +38,21 @@ test("AUTO follows the authored shot boundaries at 30, 60 and 120Hz without a sp
   }
 });
 
+test("oil carries fractional frame time and skips missed frames after suspension", () => {
+  for (const hz of [60, 90, 120, 144, 240]) {
+    let due = 0;
+    let frames = 0;
+    for (let i = 0; i < hz * 5; i++) {
+      const t = 1000 + i * 1000 / hz;
+      if (t + .5 < due) continue;
+      due = nextOilFrame(t, due, 1000 / 60);
+      frames++;
+    }
+    assert.equal(frames, 300);
+    assert.equal(nextOilFrame(30000, due, 1000 / 60), 30000 + 1000 / 60);
+  }
+});
+
 test("reversing the red tide reuses the same oil until the next texture tick", () => {
   const state = {
     titleAbyssFluidContext: {
@@ -54,21 +70,21 @@ test("reversing the red tide reuses the same oil until the next texture tick", (
     + "; rebuildTitleAbyssFluidBuffer(); ({paint: paintTitleAbyssFluid, oil: titleOil})", state);
   paint(1000, 0);
   const ink = oil.pixels.slice();
-  paint(1016, .5);
+  paint(1005, .5);
   const half = oil.pixels.slice();
-  paint(1032, 1);
+  paint(1010, 1);
   const red = oil.pixels.slice();
   const center = Math.floor(oil.height / 2) * oil.width;
   assert.equal(half[center + 80], red[center + 80]);
   assert.equal(half[center + 560], ink[center + 560]);
   assert.notDeepEqual(ink, red);
-  paint(1048, .5);
+  paint(1015, .5);
   assert.deepEqual(oil.pixels, half);
-  paint(1064, 0);
+  paint(1020, 0);
   assert.deepEqual(oil.pixels, ink);
   assert.equal(state.titleAbyssFluidLastPaintTimestamp, 1000);
-  paint(1067, 0);
-  assert.equal(state.titleAbyssFluidLastPaintTimestamp, 1067);
+  paint(1033, 0);
+  assert.equal(state.titleAbyssFluidLastPaintTimestamp, 1033);
   assert.notDeepEqual(oil.pixels, ink);
   state.reducedMotion = true;
   paint(1100, 0, true);

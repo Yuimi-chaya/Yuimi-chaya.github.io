@@ -101,7 +101,8 @@ test("Kisara Home renders its title abyss procedurally and pauses it with the Ga
   assert.match(abyssSource, /burstProgress >= releaseStart[^]*classList\.remove\("is-title-abyss-ready"\)/);
   assert.doesNotMatch(abyssSource, /paintSingularityField|eventHorizon|ringRadius|Starfield|voidPockets/);
   assert.match(homeSource, /titleAbyssPointerX \* \(mobilePerformance \? 20 : 76\)/);
-  assert.match(homeSource, /1000 \/ \(activeMotion \? 45 : 15\)/);
+  assert.match(abyssSource, /context\.drawImage\(film, 0, 0\)/);
+  assert.match(abyssSource, /reducedMotion \|\| litePerformance \? null : createTitleOilRenderer/);
   assert.match(homeSource, /const handleTitleAbyssPointer =/);
   assert.match(homeSource, /progress >= 0\.999/);
   assert.match(homeSource, /document\.visibilityState !== "visible"/);

@@ -326,6 +326,7 @@ const gateStyle = [
     } from "../lib/gateStory";
     import { createMemoryEditor } from "../lib/gateMemoryEdit";
     import { createStoryImageLoader } from "../lib/storyImageLoader";
+    import { createTitleOilRenderer, nextOilFrame } from "../lib/titleOil";
     import { advanceGateAutoplay } from "../lib/gateAutoplay";
     const releaseStaleKisaraHomeRuntime = (candidate) => {
       if (!(candidate instanceof HTMLElement) || candidate.dataset.bound !== "true") return false;
@@ -836,6 +837,8 @@ const gateStyle = [
       const titleAbyssRimContext = titleAbyssRimCanvas.getContext("2d", { alpha: true });
       const titleAbyssFluidCanvas = document.createElement("canvas");
       const titleAbyssFluidContext = titleAbyssFluidCanvas.getContext("2d", { alpha: false });
+      let oilRenderer;
+      let oilFrameDue = 0;
       let titleOil = null;
       let titleAbyssFluidImageData = null;
       let titleAbyssFluidLastPaintTimestamp = 0;
@@ -2134,10 +2137,11 @@ const gateStyle = [
           const violet = lobe((h - .37) * 12);
           const blue = lobe((h - .65) * 14);
           const pearl = lobe((h - .59) * 35);
+          const satin = lobe((h - .59) * 19);
           const glint = lobe((h - .32) * 46);
-          const inkR = 2 + violet * 45 + blue * 14 + pearl * 110 + glint * 56;
-          const inkG = 3 + violet * 18 + blue * 39 + pearl * 115 + glint * 38;
-          const inkB = 12 + violet * 86 + blue * 85 + pearl * 134 + glint * 64;
+          const inkR = 2 + violet * 45 + blue * 14 + satin * 76 + glint * 32;
+          const inkG = 3 + violet * 18 + blue * 39 + satin * 99 + glint * 24;
+          const inkB = 12 + violet * 86 + blue * 85 + satin * 115 + glint * 39;
           const ruby = violet * .8 + blue;
           for (let j = 0; j < 64; j++) {
             const red = smoothstep(Math.min(1, j / 42));
@@ -2180,9 +2184,9 @@ const gateStyle = [
 
       const paintTitleAbyssFluid = (timestamp, fill, force = false) => {
         if (!titleAbyssFluidContext || !titleAbyssFluidImageData) return;
-        const interval = reducedMotion ? Infinity : 1000 / (litePerformance ? 8 : mobilePerformance ? 10 : 15);
+        const interval = reducedMotion ? Infinity : 1000 / (litePerformance ? 12 : mobilePerformance ? 15 : 30);
         const refresh = force || !titleAbyssFluidLastPaintTimestamp
-          || timestamp - titleAbyssFluidLastPaintTimestamp >= interval;
+          || timestamp - titleAbyssFluidLastPaintTimestamp + 4 >= interval;
         if (!refresh && fill === titleAbyssFluidLastPalette) return;
         const { width, height, grid, stride, surface, arrival, pixels, palette } = titleOil;
         if (refresh) {
@@ -4683,20 +4687,10 @@ const gateStyle = [
         const gap = titleAbyssLastPaintTimestamp > 0
           ? timestamp - titleAbyssLastPaintTimestamp
           : Number.POSITIVE_INFINITY;
-        const inputMotion = Math.abs(titleAbyssPointerTargetX - titleAbyssPointerX)
-          + Math.abs(titleAbyssPointerTargetY - titleAbyssPointerY)
-          + Math.abs(velocity) * 180;
-        const activeMotion = inputMotion > 0.012;
-        const frameInterval = reducedMotion
-          ? Number.POSITIVE_INFINITY
-          : litePerformance
-            ? 1000 / (activeMotion ? 20 : 8)
-            : mobilePerformance
-              ? 1000 / (activeMotion ? 28 : 10)
-              : 1000 / (activeMotion ? 45 : 15);
         if (
           !force
-          && gap < frameInterval
+          && titleAbyssLastPaintTimestamp > 0
+          && (reducedMotion || timestamp + .5 < oilFrameDue)
           && Math.abs(fill - titleAbyssLastFill) < 0.00001
           && Math.abs(chargeIntroProgress - titleAbyssLastIntro) < 0.0025
         ) {
@@ -4727,12 +4721,32 @@ const gateStyle = [
         context.imageSmoothingEnabled = true;
         context.imageSmoothingQuality = "high";
 
-        paintTitleAbyssFluid(timestamp, fill, force);
         const fluidWidth = width + titleAbyssFluidPaddingX * 2;
         const fluidHeight = height + titleAbyssFluidPaddingY * 2;
         const fluidX = -titleAbyssFluidPaddingX - parallaxX;
         const fluidY = -titleAbyssFluidPaddingY - parallaxY;
-        context.drawImage(titleAbyssFluidCanvas, fluidX, fluidY, fluidWidth, fluidHeight);
+        if (oilRenderer === undefined) {
+          oilRenderer = reducedMotion || litePerformance ? null : createTitleOilRenderer(titleOil.palette);
+        }
+        const film = oilRenderer?.draw(
+          titleAbyssCanvas.width, titleAbyssCanvas.height, -fluidX, -fluidY,
+          width, height, fluidWidth, fluidHeight, timestamp, fill
+        );
+        const interval = reducedMotion ? Infinity : mobilePerformance ? 0 : 1000 / (film ? 60 : 30);
+        if (force || !Number.isFinite(gap) || timestamp + .5 >= oilFrameDue) {
+          oilFrameDue = nextOilFrame(timestamp, force ? 0 : oilFrameDue, interval);
+        }
+        if (film) {
+          context.setTransform(1, 0, 0, 1, 0, 0);
+          context.drawImage(film, 0, 0);
+        } else {
+          if (oilRenderer) {
+            oilRenderer.destroy();
+            oilRenderer = null;
+          }
+          paintTitleAbyssFluid(timestamp, fill, force);
+          context.drawImage(titleAbyssFluidCanvas, fluidX, fluidY, fluidWidth, fluidHeight);
+        }
 
         context.setTransform(1, 0, 0, 1, 0, 0);
         context.globalCompositeOperation = "destination-in";
@@ -8977,6 +8991,8 @@ const gateStyle = [
         titleLensRenderer?.destroy();
         spaceLensRenderer = null;
         titleLensRenderer = null;
+        oilRenderer?.destroy();
+        oilRenderer = null;
         if (window.__yuimiKisaraHomeCleanup === cleanup) {
           window.__yuimiKisaraHomeCleanup = null;
         }
