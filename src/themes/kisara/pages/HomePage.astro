@@ -898,7 +898,6 @@ const gateStyle = [
       let openingTitleBridgeHandoffFrame = 0;
       let openingTitleBridgeActive = false;
       let openingBridgeRecoveryPending = restoredBelowGate;
-      let openingBridgeResumeLive = false;
       let restoreWindowOpen = true;
       let gateVisualResetPending = false;
       let homeSectionInputGuardUntil = 0;
@@ -2346,6 +2345,47 @@ const gateStyle = [
         scale: postReleaseLayout.imageScale
       });
 
+      // Reuse the same four-point reflection at the snap, the iris and the final sweep.
+      const drawSealGlint = (context, x, y, angle, radius, alpha) => {
+        if (alpha < .01 || radius < 1) return;
+        context.save();
+        context.translate(x, y);
+        context.rotate(angle);
+        context.globalCompositeOperation = "lighter";
+        context.globalAlpha = Math.min(1, alpha);
+        context.fillStyle = "#afdfff";
+        context.beginPath();
+        context.moveTo(-radius, 0);
+        context.quadraticCurveTo(-1, -1, 0, -radius * .34);
+        context.quadraticCurveTo(1, -1, radius, 0);
+        context.quadraticCurveTo(1, 1, 0, radius * .34);
+        context.quadraticCurveTo(-1, 1, -radius, 0);
+        context.fill();
+        context.restore();
+      };
+
+      const lightSteel = (context, fill, intro, front) => {
+        const width = chainCanvasWidth;
+        const height = chainCanvasHeight;
+        const focus = .5 + (front ? 1 : -1) * (.48 - .5 * fill + .11 * Math.sin(intro * 13));
+        const at = width * focus;
+        const span = width * .19;
+        const band = context.createLinearGradient(at - span, height * .34, at + span, height * .66);
+        band.addColorStop(0, "rgba(58,90,170,.12)");
+        band.addColorStop(.36, "rgba(82,138,237,.26)");
+        band.addColorStop(.47, "rgba(168,211,255,.5)");
+        band.addColorStop(.51, "rgba(239,252,255,.9)");
+        band.addColorStop(.54, "rgba(114,174,255,.36)");
+        band.addColorStop(.68, "rgba(134,119,213,.21)");
+        band.addColorStop(1, "rgba(42,67,134,.12)");
+        context.save();
+        context.globalCompositeOperation = "source-atop";
+        context.globalAlpha = (front ? .84 : .57) * (1 - phaseProgress(intro, .13, .42));
+        context.fillStyle = band;
+        context.fillRect(0, 0, width, height);
+        context.restore();
+      };
+
       const drawPostReleaseBloom = (context, x, y, radiusX, radiusY, rotation, alpha) => {
         context.save();
         context.translate(x, y);
@@ -2415,7 +2455,7 @@ const gateStyle = [
       const getPostReleaseEyeFlameTip = (source, point, speed, time, lobeIndex = 0) => {
         const glowScale = clamp(point.scale, 0.58, 1.35);
         const motionStretch = Math.min(22, speed * 0.16) + postReleaseFlowWhip * 12;
-        const outerLength = (25 + motionStretch) * glowScale * 1.28;
+        const outerLength = (38 + motionStretch) * glowScale * 1.28;
         const phase = time * 2.15 + source.x * 31 + source.y * 17;
         const rootAngle = getPostReleaseFlowAngle(0.04) + source.angle * 0.025;
         const rawMiddleAngle = getPostReleaseFlowAngle(0.46) + source.angle * 0.018;
@@ -2464,7 +2504,7 @@ const gateStyle = [
       const drawPostReleaseEyeFlame = (context, source, point, speed, time, alpha) => {
         const glowScale = clamp(point.scale, 0.58, 1.35);
         const motionStretch = Math.min(22, speed * 0.16) + postReleaseFlowWhip * 12;
-        const baseLength = (25 + motionStretch) * glowScale;
+        const baseLength = (38 + motionStretch) * glowScale;
         const outerLength = baseLength * 1.28;
         const phase = time * 2.15 + source.x * 31 + source.y * 17;
         const rootAngle = getPostReleaseFlowAngle(0.04) + source.angle * 0.025;
@@ -2589,6 +2629,7 @@ const gateStyle = [
       };
 
       const drawPostReleaseHighlights = (context, timestamp, intro) => {
+        const beat = reducedMotion ? 0 : Math.max(0, timestamp - postReleaseStartedAt) * .001 % 4.8;
         const time = timestamp / 1000;
         const speed = Math.abs(postReleaseVelocityX);
         context.save();
@@ -2607,7 +2648,8 @@ const gateStyle = [
           const alpha = intro * source.strength * (pulse + movementLift);
           if (source.kind === "eye") {
             const glowScale = clamp(point.scale, 0.58, 1.35);
-            const firePulse = 0.92
+            const ignite = Math.sin(Math.PI * clamp((beat - .22 - index * .095) / .88, 0, 1)) ** 2;
+            const firePulse = .92 + ignite * .48
               + Math.sin(time * 4.6 + index * 1.3) * 0.13
               + Math.sin(time * 8.7 + index * 0.8) * 0.05;
             const fireRise = (1 + Math.sin(time * 3.8 + index * 1.7)) * 1.35 * glowScale;
@@ -2617,8 +2659,10 @@ const gateStyle = [
               point,
               speed,
               time,
-              alpha * 0.94
+              alpha * (.98 + ignite * .52)
             );
+            drawSealGlint(context, point.x, point.y, source.angle,
+              (11 + 30 * ignite) * glowScale, alpha * (.28 + ignite * .67));
             drawPostReleaseBloom(
               context,
               point.x,
@@ -2685,46 +2729,21 @@ const gateStyle = [
             context.restore();
           } else {
             const glowScale = clamp(point.scale, 0.62, 1.4);
-            drawPostReleaseBloom(
-              context,
-              point.x,
-              point.y,
-              31 * glowScale,
-              10.5 * glowScale,
-              source.angle,
-              alpha * 0.58
-            );
-            context.save();
-            context.translate(point.x, point.y);
-            context.rotate(source.angle);
-            context.shadowColor = `rgba(255, 54, 145, ${0.72 * alpha})`;
-            context.shadowBlur = 12 * glowScale;
-            const bladeGradient = context.createLinearGradient(-38 * glowScale, 0, 42 * glowScale, 0);
-            bladeGradient.addColorStop(0, "rgba(255, 76, 158, 0)");
-            bladeGradient.addColorStop(0.3, `rgba(255, 72, 153, ${0.36 * alpha})`);
-            bladeGradient.addColorStop(0.7, `rgba(255, 216, 238, ${0.9 * alpha})`);
-            bladeGradient.addColorStop(1, "rgba(255, 255, 255, 0)");
-            context.strokeStyle = bladeGradient;
-            context.lineCap = "round";
-            context.lineWidth = Math.max(1.6, 4.2 * glowScale);
-            context.beginPath();
-            context.moveTo(-38 * glowScale, 0);
-            context.quadraticCurveTo(0, -2.2 * glowScale, 42 * glowScale, 0.7 * glowScale);
-            context.stroke();
-            context.shadowBlur = 5 * glowScale;
-            context.strokeStyle = `rgba(255, 249, 253, ${0.92 * alpha})`;
-            context.lineWidth = Math.max(0.65, 1.05 * glowScale);
-            context.beginPath();
-            context.moveTo(-8 * glowScale, -0.2 * glowScale);
-            context.quadraticCurveTo(10 * glowScale, -1.1 * glowScale, 31 * glowScale, 0.2 * glowScale);
-            context.stroke();
-            context.strokeStyle = `rgba(255, 174, 211, ${0.7 * alpha})`;
-            context.lineWidth = Math.max(0.55, 0.82 * glowScale);
-            context.beginPath();
-            context.moveTo(18 * glowScale, -6 * glowScale);
-            context.lineTo(18 * glowScale, 6 * glowScale);
-            context.stroke();
-            context.restore();
+            // Follow the painted curve in artwork space so parallax and portrait cropping agree.
+            const sweep = clamp((beat - .8) / 1.28, 0, 1);
+            const shine = Math.sin(sweep * Math.PI) ** 2;
+            const travel = smoothstep(sweep);
+            const x = point.x + (-141 + travel * (404 - 87 * travel)) * point.scale;
+            const y = point.y + (-193 + travel * 385) * point.scale;
+            const angle = Math.atan2(385, 404 - 174 * travel);
+            drawPostReleaseBloom(context, point.x, point.y, 29 * glowScale,
+              8 * glowScale, source.angle, alpha * .44);
+            if (shine > .001) {
+              const flare = alpha * shine;
+              drawPostReleaseBloom(context, x, y, 94 * glowScale, 8 * glowScale, angle, flare * .78);
+              drawSealGlint(context, x, y, angle, 65 * glowScale * shine, flare);
+              drawSealGlint(context, x, y, angle + .75, 32 * glowScale, flare * .7);
+            }
             drawPostReleaseTrail(context, source, point, speed, alpha * 0.92);
           }
         }
@@ -2737,9 +2756,9 @@ const gateStyle = [
         const randomB = nextPostReleaseRandom();
         const randomC = nextPostReleaseRandom();
         const power = ambient
-          ? 48 + randomB * 46
+          ? 54 + randomB * 64
           : 76 + Math.min(180, speed * 0.82) + randomB * 62;
-        const flowOffset = (randomC - 0.5) * (ambient ? 0.2 : 0.14);
+        const flowOffset = (randomC - 0.5) * (ambient ? .64 : .34);
         let launchAngle = getPostReleaseFlowAngle(0.025 + randomA * 0.045) + flowOffset;
         const launchPower = power * (0.9 + randomA * 0.3);
         let x = point.x + (randomA - 0.5) * (source.kind === "blade" ? 9 : 4);
@@ -2771,7 +2790,7 @@ const gateStyle = [
           life: ambient ? 1.08 + randomC * 0.82 : 0.86 + randomC * 0.9,
           size: (source.kind === "blade" ? 1.18 : 1.02) + randomB * 1.72,
           hue: source.kind === "blade" ? 338 + randomA * 12 : 326 + randomA * 18,
-          curl: 12 + randomA * 22,
+          curl: 20 + randomA * 44,
           lift: 26 + randomB * 24,
           phase: randomC * fullTurn,
           flowOffset,
@@ -2864,25 +2883,28 @@ const gateStyle = [
           const fadeOut = 1 - smoothstep(clamp((lifeProgress - 0.58) / 0.42, 0, 1));
           const flicker = 0.76 + Math.sin(particle.phase + particle.age * 9.4) * 0.24;
           const alpha = fadeIn * fadeOut * flicker * intro;
-          const trailLength = clamp(Math.hypot(particle.velocityX, particle.velocityY) * 0.058, 5, 23);
-          const magnitude = Math.max(1, Math.hypot(particle.velocityX, particle.velocityY));
-          const tailX = particle.x - particle.velocityX / magnitude * trailLength;
-          const tailY = particle.y - particle.velocityY / magnitude * trailLength;
+          const spark = eyeParticle && particle.phase > 3.6;
+          const trailLength = clamp(currentSpeed * (spark ? .093 : .051), 3, 26);
+          const tailX = particle.x - particle.velocityX / currentSpeed * trailLength;
+          const tailY = particle.y - particle.velocityY / currentSpeed * trailLength;
+          const arc = Math.sin(particle.phase + particle.age * 5) * trailLength * .32;
+          const midX = (particle.x + tailX) * .5 - particle.velocityY / currentSpeed * arc;
+          const midY = (particle.y + tailY) * .5 + particle.velocityX / currentSpeed * arc;
           const gradient = context.createLinearGradient(tailX, tailY, particle.x, particle.y);
-          gradient.addColorStop(0, `hsla(${particle.hue}, 100%, 68%, 0)`);
-          gradient.addColorStop(0.58, `hsla(${particle.hue}, 100%, 72%, ${0.48 * alpha})`);
-          gradient.addColorStop(1, `rgba(255, 246, 252, ${0.96 * alpha})`);
+          gradient.addColorStop(0, `hsla(${particle.hue},100%,58%,0)`);
+          gradient.addColorStop(.68, spark ? "#ff533a" : eyeParticle ? "#ff207a" : "#88caff");
+          gradient.addColorStop(1, spark ? "#ffdf87" : "#ffe4fa");
+          context.globalAlpha = alpha * .86;
           context.strokeStyle = gradient;
-          context.lineWidth = Math.max(0.62, particle.size * (1.08 - lifeProgress * 0.42));
+          context.lineWidth = Math.max(.6, particle.size * (1.16 - lifeProgress * .67));
           context.lineCap = "round";
           context.beginPath();
           context.moveTo(tailX, tailY);
-          context.lineTo(particle.x, particle.y);
+          context.quadraticCurveTo(midX, midY, particle.x, particle.y);
           context.stroke();
-          context.fillStyle = `rgba(255, 223, 239, ${0.82 * alpha})`;
-          context.beginPath();
-          context.arc(particle.x, particle.y, Math.max(0.45, particle.size * 0.46), 0, fullTurn);
-          context.fill();
+          if (spark && particle.phase > 5.3) {
+            drawSealGlint(context, particle.x, particle.y, currentAngle, particle.size * 3, alpha * .85);
+          }
         }
         context.restore();
       };
@@ -6051,6 +6073,12 @@ const gateStyle = [
         const steps = isMobile ? 5 : 8;
         for (const event of events) {
           const p = event.traceProgress;
+          const joint = event.breakSample;
+          const flare = event.snapPulse * visibility * chainMaterialVisibility;
+          const plane = joint.plane === "back" ? chainBackContext : chainFrontContext;
+          const radius = (isMobile ? 25 : 49) * flare;
+          drawSealGlint(plane, joint.x, joint.y, joint.angle, radius, flare);
+          drawSealGlint(plane, joint.x, joint.y, joint.angle + .68, radius * .48, flare * .7);
           const opacity = visibility * chainMaterialVisibility
             * phaseProgress(p, 0, .16) * (1 - phaseProgress(p, .65, 1)) * .58;
           if (opacity <= .002) continue;
@@ -6069,7 +6097,7 @@ const gateStyle = [
                 context.save();
                 context.globalCompositeOperation = "screen";
                 context.globalAlpha = opacity * index / steps * (sample.plane === "back" ? .4 : 1);
-                context.strokeStyle = "rgba(248,187,205,0.92)";
+                context.strokeStyle = "rgba(172,226,255,0.96)";
                 context.lineWidth = isMobile ? 1 : 1.5;
                 context.lineCap = "round";
                 context.beginPath();
@@ -6077,6 +6105,10 @@ const gateStyle = [
                 context.lineTo(sample.x, sample.y);
                 context.stroke();
                 context.restore();
+              }
+              if (index === steps) {
+                drawSealGlint(sample.plane === "back" ? chainBackContext : chainFrontContext,
+                  sample.x, sample.y, sample.angle, isMobile ? 8 : 15, opacity * 1.4);
               }
               previous = sample;
             }
@@ -6136,12 +6168,10 @@ const gateStyle = [
         const shatterRecords = [];
         const ruptureEvents = [];
         const leaders = [];
-        const colorFront = -0.26
-          + phaseProgress(fill, 0.1, 1) * 1.16
-          + phaseProgress(intro, 0.02, 0.115) * 0.16;
-        const resolveChainHeat = (order, seed = 0.5) => {
-          const localFront = colorFront + (seed - 0.5) * 0.1;
-          return 1 - smootherstep(clamp((order - (localFront - 0.24)) / 0.48, 0, 1));
+        // Only the narrow band around a fresh fracture picks up the warm seal light.
+        const resolveChainHeat = (order, seed = .5) => {
+          const flash = phaseProgress(intro, .09, .15) * (1 - phaseProgress(intro, .18, .31));
+          return flash * .19 * (1 - phaseProgress(Math.abs(order - .5), .03, .2)) * seed;
         };
         const edgeMarginX = Math.max(24, chainCanvasWidth * 0.07);
         const edgeMarginY = Math.max(18, chainCanvasHeight * 0.08);
@@ -6454,6 +6484,8 @@ const gateStyle = [
         drawChainLayer(chainFrontContext, layerRecords.frontFrame, true);
         drawChainCrossings(chainBackContext, layerRecords.backWeave, false);
         drawChainCrossings(chainFrontContext, layerRecords.frontWeave, true);
+        lightSteel(chainBackContext, fill, intro, false);
+        lightSteel(chainFrontContext, fill, intro, true);
         for (const leader of leaders) {
           drawChainLeader(leader.sample.plane === "back" ? chainBackContext : chainFrontContext, leader);
         }
@@ -8040,7 +8072,6 @@ const gateStyle = [
         if (openingBridgeRecoveryFrame) window.cancelAnimationFrame(openingBridgeRecoveryFrame);
         openingBridgeRecoveryFrame = 0;
         openingBridgeRecoveryPending = false;
-        openingBridgeResumeLive = false;
         gateVisualResetPending = false;
         deactivateOpeningBridgePortal();
         clearOpeningTitleBridgeDissolve();
@@ -8863,8 +8894,6 @@ const gateStyle = [
         memoryEditTimestamp = 0;
         gate.classList.toggle("is-story-suspended", document.visibilityState === "hidden");
         if (document.visibilityState === "hidden") {
-          openingBridgeResumeLive = openingBridgePortalActive
-            || (pageMode === "next" && isOpeningStopCurrent());
           if (pageMode === "next") openingBridgeRecoveryPending = true;
           if (openingBridgeRecoveryFrame) window.cancelAnimationFrame(openingBridgeRecoveryFrame);
           openingBridgeRecoveryFrame = 0;
@@ -8892,12 +8921,10 @@ const gateStyle = [
         refreshOpeningMemoryPresentation();
         refreshFridgeScenePresentation();
         if (pageMode === "next") openingBridgeRecoveryPending = true;
-        const keptLiveBridge = openingBridgeResumeLive && restoreLiveOpeningBridge();
-        openingBridgeResumeLive = false;
         startEnergyAnimation();
         startPostReleaseAnimation();
         scheduleReleaseWarmup(true);
-        if (keptLiveBridge || openingBridgeRecoveryPending) scheduleOpeningBridgeRecovery();
+        if (openingBridgeRecoveryPending) scheduleOpeningBridgeRecovery();
       }, { signal });
 
       const cleanup = () => {
@@ -8971,7 +8998,6 @@ const gateStyle = [
         openingBridgeHandoffFrame = 0;
         openingTitleBridgeHandoffFrame = 0;
         openingTitleBridgeActive = false;
-        openingBridgeResumeLive = false;
         homeSectionWheelTimer = 0;
         homeGateReturnTimer = 0;
         opening?.classList.remove("is-gate-return-armed");
@@ -9036,7 +9062,7 @@ const gateStyle = [
           activateFreshOpeningBridge();
         } else if (!openingBridgePortalActive) {
           openingBridgeRecoveryPending = true;
-          restoreLiveOpeningBridge();
+          scheduleOpeningBridgeRecovery();
         }
         scheduleRestoreWindowClose();
       };

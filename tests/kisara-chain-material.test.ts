@@ -288,7 +288,7 @@ function geometryFixture(width: number, height = width * 0.22, customGaps?: numb
     },
     chainLinkUnitCache: new Map(),
     chainRig: null,
-    drawChainCrossings() {},
+    drawChainCrossings() {}, lightSteel() {},
     composeTitleChains: () => true,
     gate: { style: { getPropertyValue: () => "1" } },
     buildTitleChainRig, fitTitleChainConnector, orientTitleChainRing, partitionTitleChainRing, sampleTitleChainCurve, titleChainDefinitions,
@@ -702,6 +702,8 @@ test("rendered links keep connected apertures and complementary depth fragments 
       for (const [position, fill] of sequence.entries()) {
         records = [];
         scope.drawTitleChains(timestamp += 40, fill);
+        assert.ok(records.every(record => record.heat >= 0 && record.heat <= (intro ? .19 : 0)),
+          "The steel stays neutral through fill and reverse, with only brief local warmth at release");
         assert.equal((state as any).chainBackCanvas.style.opacity,
           (state as any).chainFrontCanvas.style.opacity,
           "The rear wire must remain below the real title at the same visibility");
