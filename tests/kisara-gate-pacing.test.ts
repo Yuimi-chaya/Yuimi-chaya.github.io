@@ -37,17 +37,46 @@ test("AUTO follows the authored shot boundaries at 30, 60 and 120Hz without a sp
   }
 });
 
-test("rapid forward and reverse progress cannot bypass the procedural texture budget", () => {
-  const state: Record<string, any> = {
-    titleAbyssFluidContext: {}, titleAbyssFluidImageData: {}, titleAbyssTideContext: {}, titleAbyssTideImageData: {},
-    reducedMotion: false, litePerformance: false, mobilePerformance: false,
-    titleAbyssFluidLastPaintTimestamp: 1000, titleAbyssFluidLastPalette: .5,
+test("reversing the red tide reuses the same oil until the next texture tick", () => {
+  const state = {
+    titleAbyssFluidContext: {
+      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      putImageData() {}
+    },
+    titleDataCanvasWidth: 620, titleDataCanvasHeight: 180,
+    titleAbyssFluidCanvas: {}, titleAbyssFluidImageData: null,
+    titleOil: null, reducedMotion: false, mobilePerformance: false, litePerformance: false,
+    smoothstep: (v: number) => v * v * (3 - 2 * v),
+    titleAbyssFluidLastPaintTimestamp: 0, titleAbyssFluidLastPalette: -1,
+    titleAbyssFluidPaddingX: 0, titleAbyssFluidPaddingY: 0
   };
-  state.titleAbyssFluidCanvas = { get width() { throw new Error("expensive pixel path reached"); } };
-  const paint = vm.runInNewContext(between("paintTitleAbyssFluid", "resizeTitleDataCanvas") + "; paintTitleAbyssFluid;", state);
-  for (const fill of [0, .3, 1, .6, 0]) paint(1016, fill);
-  assert.throws(() => paint(1067, .7), /expensive pixel path reached/);
-  assert.throws(() => paint(1016, .7, true), /expensive pixel path reached/, "forced resize paint is still allowed");
+  const { paint, oil } = vm.runInNewContext(between("createOilPalette", "resizeTitleDataCanvas")
+    + "; rebuildTitleAbyssFluidBuffer(); ({paint: paintTitleAbyssFluid, oil: titleOil})", state);
+  paint(1000, 0);
+  const ink = oil.pixels.slice();
+  paint(1016, .5);
+  const half = oil.pixels.slice();
+  paint(1032, 1);
+  const red = oil.pixels.slice();
+  const center = Math.floor(oil.height / 2) * oil.width;
+  assert.equal(half[center + 80], red[center + 80]);
+  assert.equal(half[center + 560], ink[center + 560]);
+  assert.notDeepEqual(ink, red);
+  paint(1048, .5);
+  assert.deepEqual(oil.pixels, half);
+  paint(1064, 0);
+  assert.deepEqual(oil.pixels, ink);
+  assert.equal(state.titleAbyssFluidLastPaintTimestamp, 1000);
+  paint(1067, 0);
+  assert.equal(state.titleAbyssFluidLastPaintTimestamp, 1067);
+  assert.notDeepEqual(oil.pixels, ink);
+  state.reducedMotion = true;
+  paint(1100, 0, true);
+  const still = oil.pixels.slice();
+  paint(3100, 1);
+  assert.notDeepEqual(oil.pixels, still);
+  paint(5100, 0);
+  assert.deepEqual(oil.pixels, still);
 });
 
 test("moving chains do not skip a small frame, while an unchanged frame stays throttled", () => {

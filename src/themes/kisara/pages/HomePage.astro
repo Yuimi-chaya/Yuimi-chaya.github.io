@@ -836,10 +836,8 @@ const gateStyle = [
       const titleAbyssRimContext = titleAbyssRimCanvas.getContext("2d", { alpha: true });
       const titleAbyssFluidCanvas = document.createElement("canvas");
       const titleAbyssFluidContext = titleAbyssFluidCanvas.getContext("2d", { alpha: false });
-      const titleAbyssTideCanvas = document.createElement("canvas");
-      const titleAbyssTideContext = titleAbyssTideCanvas.getContext("2d", { alpha: false });
+      let titleOil = null;
       let titleAbyssFluidImageData = null;
-      let titleAbyssTideImageData = null;
       let titleAbyssFluidLastPaintTimestamp = 0;
       let titleAbyssFluidLastPalette = -1;
       let titleAbyssFluidPaddingX = 0;
@@ -998,28 +996,6 @@ const gateStyle = [
         const value = Math.sin(index * 12.9898 + 78.233) * 43758.5453;
         return value - Math.floor(value);
       };
-      const titleAbyssNoiseHash = (x, y) => {
-        let value = Math.imul(x, 374761393) + Math.imul(y, 668265263);
-        value = Math.imul(value ^ value >>> 13, 1274126177);
-        return ((value ^ value >>> 16) >>> 0) / 4294967295;
-      };
-      const titleAbyssValueNoise = (x, y) => {
-        const ix = Math.floor(x);
-        const iy = Math.floor(y);
-        const fx = x - ix;
-        const fy = y - iy;
-        const sx = fx * fx * (3 - fx * 2);
-        const sy = fy * fy * (3 - fy * 2);
-        const topLeft = titleAbyssNoiseHash(ix, iy);
-        const bottomLeft = titleAbyssNoiseHash(ix, iy + 1);
-        const top = topLeft + (titleAbyssNoiseHash(ix + 1, iy) - topLeft) * sx;
-        const bottom = bottomLeft + (titleAbyssNoiseHash(ix + 1, iy + 1) - bottomLeft) * sx;
-        return top + (bottom - top) * sy;
-      };
-      const titleAbyssFractalNoise = (x, y) => (
-        titleAbyssValueNoise(x, y) * 0.68
-        + titleAbyssValueNoise(x * 2.03 + 7.1, y * 2.03 - 5.7) * 0.32
-      );
       const createSmoothCanvasPath = (points) => {
         const path = new Path2D();
         if (points.length === 0) return path;
@@ -2148,153 +2124,106 @@ const gateStyle = [
         }
       };
 
-      const rebuildTitleAbyssFluidBuffer = () => {
-        if (
-          !titleAbyssFluidContext
-          || !titleAbyssTideContext
-          || titleDataCanvasWidth <= 1
-          || titleDataCanvasHeight <= 1
-        ) return;
+      // The two palettes share the same folds. A narrow hot reflection travels
+      // through the intermediate colours as pigment reaches each fold.
+      const createOilPalette = () => {
+        const palette = new Uint8ClampedArray(64 * 256 * 4);
+        const lobe = (x) => 1 / (1 + x * x);
+        for (let i = 0; i < 256; i++) {
+          const h = i / 255;
+          const violet = lobe((h - .37) * 12);
+          const blue = lobe((h - .65) * 14);
+          const pearl = lobe((h - .59) * 35);
+          const glint = lobe((h - .32) * 46);
+          const inkR = 2 + violet * 45 + blue * 14 + pearl * 110 + glint * 56;
+          const inkG = 3 + violet * 18 + blue * 39 + pearl * 115 + glint * 38;
+          const inkB = 12 + violet * 86 + blue * 85 + pearl * 134 + glint * 64;
+          const ruby = violet * .8 + blue;
+          for (let j = 0; j < 64; j++) {
+            const red = smoothstep(Math.min(1, j / 42));
+            const heat = (lobe((j - 28) * .35) * .86 + lobe((j - 47) * .13) * .42)
+              * (1 + ruby) * j * (63 - j) / 992;
+            const k = (j * 256 + i) * 4;
+            palette[k] = inkR * (1 - red) + red * (55 + 184 * ruby + pearl * 95 + glint * 90) + heat * 144;
+            palette[k + 1] = inkG * (1 - red) + red * (2 + 21 * ruby + pearl * 153 + glint * 65) + heat * 72;
+            palette[k + 2] = inkB * (1 - red) + red * (24 + violet * 60 + blue * 28 + pearl * 88 + glint * 86) + heat * 39;
+            palette[k + 3] = 255;
+          }
+        }
+        return new Uint32Array(palette.buffer);
+      };
 
+      const rebuildTitleAbyssFluidBuffer = () => {
+        if (!titleAbyssFluidContext || titleDataCanvasWidth <= 1 || titleDataCanvasHeight <= 1) return;
         titleAbyssFluidPaddingX = mobilePerformance ? 28 : 108;
         titleAbyssFluidPaddingY = mobilePerformance ? 18 : 58;
         const logicalWidth = titleDataCanvasWidth + titleAbyssFluidPaddingX * 2;
         const logicalHeight = titleDataCanvasHeight + titleAbyssFluidPaddingY * 2;
-        const sampleWidth = litePerformance ? 128 : mobilePerformance ? 176 : 320;
-        const sampleHeight = Math.max(
-          litePerformance ? 44 : mobilePerformance ? 50 : 68,
-          Math.round(sampleWidth * logicalHeight / logicalWidth)
-        );
-        if (
-          titleAbyssFluidCanvas.width === sampleWidth
-          && titleAbyssFluidCanvas.height === sampleHeight
-          && titleAbyssFluidImageData
-          && titleAbyssTideCanvas.width === sampleWidth
-          && titleAbyssTideCanvas.height === sampleHeight
-          && titleAbyssTideImageData
-        ) return;
-        titleAbyssFluidCanvas.width = sampleWidth;
-        titleAbyssFluidCanvas.height = sampleHeight;
-        titleAbyssTideCanvas.width = sampleWidth;
-        titleAbyssTideCanvas.height = sampleHeight;
-        titleAbyssFluidImageData = titleAbyssFluidContext.createImageData(sampleWidth, sampleHeight);
-        titleAbyssTideImageData = titleAbyssTideContext.createImageData(sampleWidth, sampleHeight);
+        const width = litePerformance ? 256 : mobilePerformance ? 384 : 640;
+        const height = Math.max(1, Math.round(width * logicalHeight / logicalWidth));
+        if (titleOil?.width === width && titleOil.height === height) return;
+        const stride = Math.ceil(width / 4) + 1;
+        titleAbyssFluidCanvas.width = width;
+        titleAbyssFluidCanvas.height = height;
+        titleAbyssFluidImageData = titleAbyssFluidContext.createImageData(width, height);
+        titleOil = {
+          width, height, stride,
+          palette: titleOil?.palette ?? createOilPalette(),
+          grid: new Float32Array(stride * (Math.ceil(height / 4) + 1)),
+          surface: new Uint8Array(width * height),
+          arrival: new Float32Array(width * height),
+          pixels: new Uint32Array(titleAbyssFluidImageData.data.buffer)
+        };
         titleAbyssFluidLastPaintTimestamp = 0;
         titleAbyssFluidLastPalette = -1;
       };
 
       const paintTitleAbyssFluid = (timestamp, fill, force = false) => {
-        if (
-          !titleAbyssFluidContext
-          || !titleAbyssFluidImageData
-          || !titleAbyssTideContext
-          || !titleAbyssTideImageData
-        ) return;
-        const interval = reducedMotion
-          ? Number.POSITIVE_INFINITY
-          : 1000 / (litePerformance ? 8 : mobilePerformance ? 10 : 15);
-        if (
-          !force
-          && titleAbyssFluidLastPaintTimestamp > 0
-          && timestamp - titleAbyssFluidLastPaintTimestamp < interval
-          // Moving the red edge must not force a full noise-buffer rebuild.
-          && (!reducedMotion || Math.abs(fill - titleAbyssFluidLastPalette) < 0.0025)
-        ) return;
-
-        const width = titleAbyssFluidCanvas.width;
-        const height = titleAbyssFluidCanvas.height;
-        const pixels = titleAbyssFluidImageData.data;
-        const tidePixels = titleAbyssTideImageData.data;
-        const time = reducedMotion ? 0 : timestamp / 1000;
-        const roseProgress = smoothstep(clamp((fill - 0.04) / 0.92, 0, 1));
-        const logicalWidth = titleDataCanvasWidth + titleAbyssFluidPaddingX * 2;
-        const logicalHeight = titleDataCanvasHeight + titleAbyssFluidPaddingY * 2;
-        const aspect = logicalWidth / Math.max(1, logicalHeight);
-        const driftX = time * 0.035;
-        const driftY = time * -0.022;
-        const xScale = aspect * 3.2 / Math.max(1, width - 1);
-        const yScale = 3.2 / Math.max(1, height - 1);
-        const detailNoise = mobilePerformance ? titleAbyssValueNoise : titleAbyssFractalNoise;
-        let offset = 0;
-
-        for (let y = 0; y < height; y += 1) {
-          const v = y * yScale - 1.6;
-          for (let x = 0; x < width; x += 1) {
-            const u = x * xScale - aspect * 1.6;
-            const warpX = titleAbyssValueNoise(u * 0.42 + driftX, v * 0.42 + 3.1 + driftY);
-            const warpY = titleAbyssValueNoise(u * 0.42 + 12.7 - driftY, v * 0.42 - 8.4 + driftX);
-            const flowX = u + (warpX - 0.5) * 3.1;
-            const flowY = v + (warpY - 0.5) * 2.4;
-            const eddy = detailNoise(
-              flowX * 0.74 + 22 + time * 0.018,
-              flowY * 0.74 - 11 - time * 0.024
-            );
-            const detail = detailNoise(
-              flowX * 1.82 - 7 - time * 0.03,
-              flowY * 1.82 + 5 + time * 0.025
-            );
-            const phase = flowX * 1.55
-              + flowY * 0.45
-              + (eddy - 0.5) * 8.6
-              + Math.sin(flowY * 1.7 + time * 0.11) * 0.75;
-            const ribbon = 0.5 + Math.sin(phase) * 0.5;
-            const filament = 0.5 + Math.sin(phase * 2.75 + (detail - 0.5) * 5.4) * 0.5;
-            const field = clamp(ribbon * 0.72 + detail * 0.2 + filament * 0.08, 0, 1);
-            const body = field * field * (3 - field * 2);
-            const violet = clamp(0.2 + eddy * 0.95, 0, 1);
-            const film = body * (0.66 + detail * 0.34) * (0.72 + filament * 0.28);
-            const band = Math.pow(Math.max(0, 1 - Math.abs(ribbon - 0.52) * 4.2), 2.1);
-            const pearl = Math.pow(Math.max(0, 1 - Math.abs(ribbon - 0.76) * 7.4), 2.5) * 0.28;
-            const fiber = Math.pow(Math.max(0, 1 - Math.abs(filament - 0.56) * 5.2), 2.4) * 0.1;
-            const sheen = Math.min(1, band * 0.38 + pearl + fiber);
-            const ink = Math.pow(Math.max(0, 0.28 - field) / 0.28, 1.35);
-            const shade = 1 - ink * 0.76;
-            pixels[offset] = 6 + (film * (22 + violet * 38) + sheen * (34 + violet * 38)) * shade;
-            pixels[offset + 1] = 10 + (film * (18 + violet * 6) + sheen * (30 + violet * 13)) * shade;
-            pixels[offset + 2] = 29 + (film * (92 + violet * 52) + sheen * (68 + violet * 32)) * shade;
-            pixels[offset + 3] = 255;
-
-            const paintIsland = smoothstep(clamp(
-              (eddy * 0.62 + detail * 0.38 - 0.38) / 0.28,
-              0,
-              1
-            ));
-            const roseShare = clamp(roseProgress * 0.86 + paintIsland * 0.36 - 0.06, 0, 1);
-            const mixingRidge = Math.pow(
-              Math.max(0, 1 - Math.abs(paintIsland - 0.5) * 7.5),
-              2
-            );
-            const tideInk = Math.pow(Math.max(0, 0.3 - field) / 0.3, 1.18);
-            const tideDepth = clamp(film * 0.76 + sheen * 0.48, 0, 1);
-            const pigment = 0.16 + tideDepth * 0.84;
-            const tideHighlight = sheen * (0.66 + roseShare * 0.34);
-            const tideShade = 1 - tideInk * 0.42 - mixingRidge * 0.14;
-            tidePixels[offset] = (
-              48
-              + roseProgress * 24
-              + pigment * (88 + roseShare * 98)
-              + tideHighlight * (28 + roseShare * 24)
-            ) * tideShade;
-            tidePixels[offset + 1] = (
-              10
-              + roseProgress * 18
-              + pigment * (24 + roseShare * 56)
-              + tideHighlight * (15 + roseShare * 36)
-            ) * tideShade;
-            tidePixels[offset + 2] = (
-              30
-              + roseProgress * 16
-              + pigment * (42 + roseShare * 68)
-              + tideHighlight * (22 + roseShare * 30)
-              + mixingRidge * 12
-            ) * tideShade;
-            tidePixels[offset + 3] = 255;
-            offset += 4;
+        if (!titleAbyssFluidContext || !titleAbyssFluidImageData) return;
+        const interval = reducedMotion ? Infinity : 1000 / (litePerformance ? 8 : mobilePerformance ? 10 : 15);
+        const refresh = force || !titleAbyssFluidLastPaintTimestamp
+          || timestamp - titleAbyssFluidLastPaintTimestamp >= interval;
+        if (!refresh && fill === titleAbyssFluidLastPalette) return;
+        const { width, height, grid, stride, surface, arrival, pixels, palette } = titleOil;
+        if (refresh) {
+          // Warp a coarse grid twice, then interpolate thickness before lighting
+          // so even very thin specular reflections keep their full resolution.
+          const t = reducedMotion ? 0 : timestamp * .000105;
+          const scale = 4 * 6.6 / height;
+          for (let i = 0; i < grid.length; i++) {
+            const u = (i % stride) * scale;
+            const v = Math.floor(i / stride) * scale;
+            const a = u + 1.37 * Math.sin(v * 1.22 + t) + .68 * Math.sin(u * .91 - v - t);
+            const b = v + 1.15 * Math.cos(u * 1.13 - t * .73) + .62 * Math.cos(v + u * .8 + t);
+            const curl = .86 * Math.sin(a * 1.5 + b * 1.16 - t);
+            const x = a + .63 * Math.cos(b * 2.08 + t * .82 + curl);
+            const y = b + .59 * Math.sin(a * 2.36 - t * .57 + curl);
+            grid[i] = .5 + .24 * Math.sin(x * 2 + y * 1.3 + t)
+              + .19 * Math.cos(y * 2.7 - x - t) + .07 * Math.sin(x * 4.3 + y * 3.7);
           }
+          for (let y = 0, i = 0; y < height; y++) {
+            const row = (y >> 2) * stride;
+            const fy = (y & 3) * .25;
+            for (let x = 0; x < width; x++, i++) {
+              const k = row + (x >> 2);
+              const left = grid[k] + fy * (grid[k + stride] - grid[k]);
+              const right = grid[k + 1] + fy * (grid[k + stride + 1] - grid[k + 1]);
+              const h = left + (right - left) * ((x & 3) * .25);
+              surface[i] = h * 255;
+              const diagonal = (x + height - y) / (width + height);
+              arrival[i] = Math.max(.1, Math.min(.9, diagonal + (h - .5) * .27));
+            }
+          }
+          titleAbyssFluidLastPaintTimestamp = timestamp;
+        }
+        // A reversible front with a luminous meniscus and pockets of trapped ink.
+        const front = fill * .86 + .1;
+        for (let i = 0; i < pixels.length; i++) {
+          const dye = fill === 0 ? 0 : fill === 1 ? 63
+            : Math.min(63, Math.max(0, (front - arrival[i]) * 1050));
+          pixels[i] = palette[(dye << 8) + surface[i]];
         }
         titleAbyssFluidContext.putImageData(titleAbyssFluidImageData, 0, 0);
-        titleAbyssTideContext.putImageData(titleAbyssTideImageData, 0, 0);
-        titleAbyssFluidLastPaintTimestamp = timestamp;
         titleAbyssFluidLastPalette = fill;
       };
 
@@ -4738,8 +4667,6 @@ const gateStyle = [
           !titleAbyssRimContext
           || !titleAbyssFluidContext
           || !titleAbyssFluidImageData
-          || !titleAbyssTideContext
-          || !titleAbyssTideImageData
         ) {
           gate.classList.remove("is-title-abyss-ready");
           return;
@@ -4759,14 +4686,14 @@ const gateStyle = [
         const inputMotion = Math.abs(titleAbyssPointerTargetX - titleAbyssPointerX)
           + Math.abs(titleAbyssPointerTargetY - titleAbyssPointerY)
           + Math.abs(velocity) * 180;
-        const activeMotion = inputMotion > 0.012 || (fill > 0.001 && fill < 0.999);
+        const activeMotion = inputMotion > 0.012;
         const frameInterval = reducedMotion
           ? Number.POSITIVE_INFINITY
           : litePerformance
-            ? 1000 / (activeMotion ? 20 : 16)
+            ? 1000 / (activeMotion ? 20 : 8)
             : mobilePerformance
-              ? 1000 / (activeMotion ? 28 : 22)
-              : 1000 / (activeMotion ? 45 : 30);
+              ? 1000 / (activeMotion ? 28 : 10)
+              : 1000 / (activeMotion ? 45 : 15);
         if (
           !force
           && gap < frameInterval
@@ -4790,11 +4717,8 @@ const gateStyle = [
         const context = titleAbyssContext;
         const width = titleDataCanvasWidth;
         const height = titleDataCanvasHeight;
-        const time = timestamp / 1000;
         const parallaxX = titleAbyssPointerX * (mobilePerformance ? 20 : 76);
         const parallaxY = titleAbyssPointerY * (mobilePerformance ? 12 : 40);
-        const abyssExposure = 1 - smoothstep(clamp((fill - 0.9) / 0.1, 0, 1)) * 0.18;
-
         context.setTransform(1, 0, 0, 1, 0, 0);
         context.clearRect(0, 0, titleAbyssCanvas.width, titleAbyssCanvas.height);
         context.setTransform(titleDataPixelRatio, 0, 0, titleDataPixelRatio, 0, 0);
@@ -4803,190 +4727,12 @@ const gateStyle = [
         context.imageSmoothingEnabled = true;
         context.imageSmoothingQuality = "high";
 
-        const baseGradient = context.createLinearGradient(
-          -parallaxX * 0.1,
-          height + parallaxY * 0.08,
-          width + parallaxX * 0.1,
-          -parallaxY * 0.08
-        );
-        baseGradient.addColorStop(0, "#111d47");
-        baseGradient.addColorStop(0.36, "#080d29");
-        baseGradient.addColorStop(0.68, "#160a32");
-        baseGradient.addColorStop(1, "#070c24");
-        context.fillStyle = baseGradient;
-        context.fillRect(0, 0, width, height);
-
         paintTitleAbyssFluid(timestamp, fill, force);
         const fluidWidth = width + titleAbyssFluidPaddingX * 2;
         const fluidHeight = height + titleAbyssFluidPaddingY * 2;
         const fluidX = -titleAbyssFluidPaddingX - parallaxX;
         const fluidY = -titleAbyssFluidPaddingY - parallaxY;
-        context.globalAlpha = 0.98 * abyssExposure;
         context.drawImage(titleAbyssFluidCanvas, fluidX, fluidY, fluidWidth, fluidHeight);
-        context.globalCompositeOperation = "screen";
-        context.globalAlpha = 0.12 * abyssExposure;
-        context.drawImage(
-          titleAbyssFluidCanvas,
-          -titleAbyssFluidPaddingX + parallaxX * 0.24,
-          -titleAbyssFluidPaddingY + parallaxY * 0.18,
-          fluidWidth,
-          fluidHeight
-        );
-        context.globalCompositeOperation = "source-over";
-        context.globalAlpha = 1;
-
-        if (fill > 0.0005) {
-          const edgeVisibility = Math.pow(Math.max(0, Math.sin(fill * Math.PI)), 0.48);
-          const compactEdge = mobilePerformance || litePerformance;
-          const edgeScale = (
-            clamp(
-              height * (compactEdge ? 0.062 : 0.082),
-              compactEdge ? 9 : 16,
-              compactEdge ? 20 : 34
-            )
-            + Math.min(compactEdge ? 4 : 9, Math.abs(velocity) * 760)
-          ) * edgeVisibility;
-          const padding = 26;
-          const edgeAt = (y) => {
-            const normalizedY = (y + padding) / (height + padding * 2);
-            const cell = titleAbyssValueNoise(
-              normalizedY * 3.4 - time * 0.09 + 9.7,
-              time * 0.055 + 4.2
-            );
-            const broad = Math.sin(
-              normalizedY * Math.PI * 2.44
-              - time * 0.48
-              + (cell - 0.5) * 1.7
-            );
-            const fold = Math.sin(
-              normalizedY * Math.PI * 6.5
-              + time * 0.72
-              + (cell - 0.5) * 2.3
-            );
-            const tongue = Math.max(
-              0,
-              Math.sin(
-                normalizedY * Math.PI * 4.3
-                - time * 0.82
-                + (cell - 0.5) * 2.6
-                + 0.9
-              )
-            ) ** 3;
-            const cove = Math.max(
-              0,
-              Math.sin(
-                normalizedY * Math.PI * 5.5
-                + time * 0.66
-                - (cell - 0.5) * 2.1
-                + 2.4
-              )
-            ) ** 3;
-            return fill * (width + height) - (height - y)
-              + edgeScale * (
-                (cell - 0.5) * 1.2
-                + broad * 0.45
-                + fold * 0.3
-                + tongue * 1.08
-                - cove * 0.88
-              )
-              + titleAbyssPointerX * edgeVisibility * 4.8
-              - titleAbyssPointerY * edgeVisibility * 2.2;
-          };
-          const edgePoints = [];
-          const fringePoints = [];
-          const covePoints = [];
-          const segments = litePerformance ? 24 : mobilePerformance ? 34 : 48;
-          for (let segment = 0; segment <= segments; segment += 1) {
-            const y = -padding + (height + padding * 2) * segment / segments;
-            const x = edgeAt(y);
-            const normalizedY = segment / segments;
-            const mixCell = titleAbyssValueNoise(
-              normalizedY * 4.6 + time * 0.05,
-              time * 0.04 + 21
-            );
-            const spillPulse = Math.max(
-              0,
-              Math.sin(
-                normalizedY * Math.PI * 4.4
-                - time * 0.41
-                + mixCell * 2.8
-              )
-            ) ** 2.4;
-            const covePulse = Math.max(
-              0,
-              Math.sin(
-                normalizedY * Math.PI * 5.1
-                + time * 0.53
-                - mixCell * 2.2
-                + 1.7
-              )
-            ) ** 2.6;
-            const spread = edgeScale * (
-              0.08
-              + mixCell * 0.18
-              + spillPulse * 0.95
-            );
-            edgePoints.push({ x, y });
-            fringePoints.push({ x: x + spread, y });
-            covePoints.push({
-              x: x - edgeScale * covePulse * (0.45 + (1 - mixCell) * 0.72),
-              y
-            });
-          }
-          const closeTidePath = (points, side) => {
-            const path = new Path2D(createSmoothCanvasPath(points));
-            path.lineTo(side, height + padding);
-            path.lineTo(side, -padding);
-            path.closePath();
-            return path;
-          };
-          const tidePath = closeTidePath(edgePoints, -padding);
-          const fringePath = closeTidePath(fringePoints, -padding);
-          const covePath = closeTidePath(covePoints, width + padding);
-          const tideDriftX = Math.sin(time * 0.43) * 5 + parallaxX * 0.14;
-          const tideDriftY = Math.cos(time * 0.31) * 3 + parallaxY * 0.12;
-          context.save();
-          context.clip(fringePath);
-          context.globalCompositeOperation = "source-over";
-          context.globalAlpha = 0.24 * edgeVisibility;
-          context.drawImage(
-            titleAbyssTideCanvas,
-            -titleAbyssFluidPaddingX + tideDriftX,
-            -titleAbyssFluidPaddingY + tideDriftY,
-            fluidWidth,
-            fluidHeight
-          );
-          context.restore();
-
-          context.save();
-          context.clip(tidePath);
-          context.globalCompositeOperation = "source-over";
-          context.globalAlpha = 1;
-          context.drawImage(
-            titleAbyssTideCanvas,
-            -titleAbyssFluidPaddingX + tideDriftX,
-            -titleAbyssFluidPaddingY + tideDriftY,
-            fluidWidth,
-            fluidHeight
-          );
-          context.restore();
-
-          if (edgeVisibility > 0.01) {
-            context.save();
-            context.clip(covePath);
-            context.clip(tidePath);
-            context.globalCompositeOperation = "source-over";
-            context.globalAlpha = 0.52 * edgeVisibility;
-            context.drawImage(
-              titleAbyssFluidCanvas,
-              fluidX + tideDriftX * 0.12,
-              fluidY + tideDriftY * 0.12,
-              fluidWidth,
-              fluidHeight
-            );
-            context.restore();
-          }
-        }
 
         context.setTransform(1, 0, 0, 1, 0, 0);
         context.globalCompositeOperation = "destination-in";
