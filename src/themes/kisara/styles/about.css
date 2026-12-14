@@ -1722,100 +1722,78 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
 .kisara-me-memory[data-scene-position="active"] .kisara-me-memory-copy > ol { transition-delay: 300ms; }
 .kisara-me-memory[data-scene-position="active"] .kisara-me-memory-copy > footer { transition-delay: 410ms; }
 
+.kisara-me-memory[data-me-memory="departure"] {
+  background: #faf6ee;
+}
+
+.kisara-me-memory[data-me-memory="departure"] .kisara-me-memory-visual {
+  left: 38%;
+  mask-image: linear-gradient(90deg, transparent, black 14%);
+}
+
+.kisara-me-memory[data-me-memory="departure"] .kisara-me-memory-visual img {
+  object-position: 68% 52%;
+}
+
 .kisara-me-memory-copy.is-departure {
-  display: grid;
-  grid-template-columns: minmax(280px, 0.72fr) minmax(360px, 0.88fr) minmax(300px, 1fr);
-  grid-template-rows: 1fr auto;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(20px, calc(4vh / var(--kisara-scale, 1)), 48px);
+  width: 40%;
+  padding-inline: 6% 2%;
   color: #18213a;
+  container-type: inline-size;
 }
 
-.kisara-me-memory-copy.is-departure::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 49% 0 0;
-  background:
-    radial-gradient(circle at 28% 48%, rgba(255, 253, 249, 0.98), rgba(247, 243, 237, 0.82) 54%, transparent 78%),
-    linear-gradient(90deg, rgba(247, 243, 237, 0.9), transparent);
-}
-
-.is-departure header { grid-column: 1; }
-.is-departure header > p:last-child { color: #5b6274; }
 .is-departure .kisara-me-memory-kicker { color: #4d5870; }
-.is-departure h2 em {
-  color: #777c86;
-  text-shadow: 0 1px rgba(255, 255, 255, 0.7), 0 0 18px rgba(91, 98, 116, 0.12);
+.is-departure header h2 { font-size: min(13.1cqi, calc(9vh / var(--kisara-scale, 1))); line-height: 1; }
+.is-departure h2 em { color: #657498; }
+.is-departure .kisara-me-project-notes {
+  font-size: clamp(.88rem, 3.5cqi, 1.15rem);
+  line-height: 1.95;
+  color: #38435c;
+  text-wrap: pretty;
 }
-.kisara-me-flight-instrument {
-  grid-column: 2;
-  position: relative;
-  justify-self: center;
-  width: min(100%, 480px);
-  height: clamp(315px, calc(48vh / var(--kisara-scale, 1)), 530px);
-  transform: perspective(900px) rotateX(calc(var(--flight-tilt, 0) * -2deg)) rotateY(calc(var(--flight-roll, 0) * 3deg));
-  transition: transform 180ms ease-out;
+.kisara-me-project-notes p { margin: 0; }
+.kisara-me-project-notes p + p { margin-top: .85em; }
+.kisara-me-project-notes a {
+  font-weight: 700;
+  color: #19356b;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: #db7792;
+  text-underline-offset: .22em;
+  transition: color 160ms ease;
 }
+.kisara-me-project-notes a:is(:hover, :focus-visible) { color: #c72551; }
+.is-departure > footer { display: flex; align-items: center; gap: 12px; color: #68728c; }
+.is-departure > footer i { flex: 1; height: 1px; background: #bec5ce; }
 
-.kisara-me-flight-instrument::before {
-  content: "";
-  position: absolute;
-  inset: -10% -16%;
-  background: radial-gradient(ellipse closest-side, #fffaf2f2 10%, #fffaf2bb 55%, transparent 100%);
-  pointer-events: none;
+@media (min-width: 801px) and (max-aspect-ratio: 5/3) {
+  .kisara-me[data-active-scene="1"] .kisara-me-rail {
+    top: auto;
+    bottom: 68px;
+    transform: none;
+    display: block;
+  }
+  .kisara-me[data-active-scene="1"] .kisara-me-rail > div { grid-template-columns: repeat(6, auto); }
+  .kisara-me[data-active-scene="1"] .kisara-me-rail-track { display: none; }
+  .kisara-me[data-active-scene="1"] .kisara-me-rail button {
+    grid-template-columns: auto;
+    justify-items: center;
+    padding-inline: 5px;
+    color: #243760;
+  }
+  .kisara-me[data-active-scene="1"] .kisara-me-rail button > i { justify-self: center; }
+  .kisara-me-memory[data-me-memory="departure"] .kisara-me-memory-visual {
+    left: 35%;
+    mask-image: linear-gradient(90deg, transparent, black 8%);
+  }
+  .kisara-me-memory[data-me-memory="departure"] .kisara-me-memory-visual img { object-position: 62% 52%; }
+  .kisara-me-memory-copy.is-departure { padding-inline: 4% 5%; }
+  .kisara-me-memory[data-me-memory="departure"] .kisara-me-memory-visual { bottom: 14%; mask-image: linear-gradient(90deg, transparent, black 9%), linear-gradient(black 90%, transparent); mask-composite: intersect; }
 }
-
-.kisara-me-flight-route { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.kisara-me-flight-manifest { margin: 0; padding: 0; list-style: none; }
-.kisara-me-flight-manifest li { position: absolute; left: var(--x); top: var(--y); width: max-content; max-width: calc(98% - var(--x)); }
-.kisara-me-flight-manifest li:nth-child(1) { --x: 14%; --y: 4%; }
-.kisara-me-flight-manifest li:nth-child(2) { --x: 35%; --y: 28%; }
-.kisara-me-flight-manifest li:nth-child(3) { --x: 22%; --y: 55%; }
-.kisara-me-flight-manifest li:nth-child(4) { --x: 7%; --y: 81%; }
-.kisara-me-flight-manifest a {
-  display: block;
-  text-decoration: none;
-  color: #162346;
-  text-shadow: 0 0 4px #fffaf2, 0 0 9px #fffaf2, 0 1px 2px white;
-  transition: color 180ms ease;
-}
-.kisara-me-flight-manifest a::before {
-  content: "";
-  position: absolute;
-  left: -19px;
-  top: .48em;
-  width: 9px;
-  height: 9px;
-  background: #ce3158;
-  box-shadow: 0 0 0 3px #fffbf4;
-  transform: rotate(45deg);
-}
-.kisara-me-flight-manifest a:is(:hover, :focus-visible) { color: #ba244c; }
-.kisara-me-flight-manifest strong { font: 700 clamp(1.24rem, calc(1.65vw / var(--kisara-scale, 1)), 1.85rem)/1 Georgia, serif; }
-.kisara-me-flight-manifest b { margin-left: 9px; color: #435e97; font: 700 .75rem monospace; }
-.kisara-me-flight-manifest small { display: block; margin-top: 6px; color: #27334d; font-size: .92rem; line-height: 1.45; }
-
-.is-departure > footer {
-  grid-column: 1 / 3;
-  display: grid;
-  grid-template-columns: auto minmax(50px, 1fr) auto;
-  gap: 14px;
-  align-items: center;
-  color: #677086;
-}
-
-.is-departure > footer i { height: 1px; background: rgba(24, 33, 58, 0.24); }
-.is-departure > footer strong { color: #747a86; }
-
-.kisara-me-memory[data-me-memory="departure"] .kisara-me-memory-motion {
-  left: 44%;
-  border-left: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: -24px 0 44px rgba(255, 255, 255, 0.18);
-  transform: translateX(calc(36vw / var(--kisara-scale, 1)));
-  transition: transform 860ms cubic-bezier(0.18, 0.78, 0.18, 1);
-}
-
-.kisara-me-memory[data-me-memory="departure"][data-scene-position="active"] .kisara-me-memory-motion { transform: translateX(0); }
 
 .kisara-me-memory-copy.is-ritual {
   display: flex;
@@ -3180,7 +3158,6 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
 @media (max-width: 1050px) {
   .kisara-me-memory-copy { padding-inline: 58px 90px; }
   .kisara-me-memory-copy h2 { font-size: clamp(3.1rem, calc(5.8vw / var(--kisara-scale, 1)), 5.6rem); }
-  .kisara-me-memory-copy.is-departure { grid-template-columns: minmax(250px, 0.72fr) minmax(330px, 0.95fr) minmax(100px, 0.5fr); }
   .kisara-me-memory-copy.is-ritual { grid-template-columns: minmax(0, 1fr) minmax(350px, 0.72fr); }
   .kisara-me-memory-copy.is-condition { grid-template-columns: minmax(300px, 0.72fr) minmax(350px, 0.92fr); }
   .kisara-me-shared-saves { width: min(590px, calc(58vw / var(--kisara-scale, 1))); }
@@ -3205,13 +3182,12 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
 
   .kisara-me-memory-visual img { transform: scale(1.055); }
   .kisara-me-memory[data-scene-position="active"] .kisara-me-memory-visual img { transform: scale(1.025); }
-  .kisara-me-memory[data-me-memory="departure"] .kisara-me-memory-visual img { object-position: 63% center; }
   .kisara-me-memory[data-me-memory="ritual"] .kisara-me-memory-visual img { object-position: 43% center; }
   .kisara-me-memory[data-me-memory="amendment"] .kisara-me-memory-visual img { object-position: 49% center; }
   .kisara-me-memory[data-me-memory="sunrise"] .kisara-me-memory-visual img { object-position: 50% center; }
   .kisara-me-memory[data-me-memory="condition"] .kisara-me-memory-visual img { object-position: 38% center; }
 
-  .kisara-me-memory-copy.is-departure,
+
   .kisara-me-memory-copy.is-ritual,
   .kisara-me-memory-copy.is-amendment,
   .kisara-me-memory-copy.is-sunrise,
@@ -3222,10 +3198,6 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
     gap: 18px;
   }
 
-  .kisara-me-memory-copy.is-departure::before { inset: 35% 0 0; background: linear-gradient(180deg, transparent, rgba(247, 243, 237, 0.88) 27%, rgba(247, 243, 237, 0.98)); }
-  .is-departure header,
-  .is-departure .kisara-me-flight-instrument,
-  .is-departure > footer,
   .is-ritual header,
   .is-ritual .kisara-me-contract-field,
   .is-ritual > footer,
@@ -3238,15 +3210,30 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
   .kisara-me-memory[data-me-memory="sunrise"] .kisara-me-memory-grade { background: linear-gradient(180deg, rgba(3, 5, 18, 0.12), transparent 38%, rgba(3, 5, 18, 0.9) 76%); }
   .kisara-me-memory[data-me-memory="condition"] .kisara-me-memory-grade { background: linear-gradient(180deg, rgba(255, 247, 246, 0.08), rgba(255, 247, 246, 0.36) 45%, rgba(249, 240, 240, 0.96) 72%); }
 
-  .kisara-me-flight-instrument {
-    flex: none;
-    width: min(100%, 420px);
-    margin-inline: auto;
-    transform: none;
+  .kisara-me-memory[data-me-memory="departure"] {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
   }
-  .kisara-me-flight-instrument { height: 258px; }
-  .kisara-me-flight-manifest strong { font-size: 1.1rem; }
-  .kisara-me-flight-manifest small { font-size: .81rem; margin-top: 3px; }
+  .kisara-me-memory[data-me-memory="departure"] .kisara-me-memory-visual {
+    position: relative;
+    inset: auto;
+    place-self: stretch;
+    width: 100%;
+    min-height: 0;
+    mask-image: linear-gradient(black 86%, transparent);
+  }
+  .kisara-me-memory[data-me-memory="departure"] .kisara-me-memory-visual img { position: absolute; inset: 0; object-position: 65% 50%; }
+  .kisara-me-memory-copy.is-departure {
+    width: 100%;
+    position: relative;
+    inset: auto;
+    padding: 8px 6% 124px;
+    gap: 14px;
+    justify-content: flex-end;
+    background: none;
+  }
+  .is-departure header h2 { margin-top: 10px; font-size: min(9cqi, 2.6rem); }
+  .is-departure .kisara-me-project-notes { font-size: .91rem; line-height: 1.72; }
   .is-departure > footer { display: none; }
   .is-ritual > footer { display: none; }
   .kisara-me-contract-bloom { display: none; }
@@ -3333,12 +3320,10 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
   .kisara-me-rewritten-signals li > p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 }
 
-@media (min-width: 801px) {
-  .is-departure header h2 { font-size: min(calc(5.1vw / var(--kisara-scale, 1)), calc(10vh / var(--kisara-scale, 1)), 5.8rem); }
-}
+
 
 @media (max-width: 800px) {
-  .kisara-me-memory-copy:is(.is-departure, .is-ritual) {
+  .kisara-me-memory-copy.is-ritual {
     padding-inline: 18px;
     padding-bottom: 126px;
     align-items: center;
@@ -3354,12 +3339,12 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
 }
 
 @media (max-width: 800px) and (max-height: 700px) {
-  .kisara-me-memory-copy:is(.is-departure, .is-ritual) { padding-top: 42px; }
-  .kisara-me-memory-copy.is-departure::before { inset: 0; background: linear-gradient(transparent, #fff9f1e6 20% 68%, transparent); }
-  .kisara-me-memory-copy:is(.is-departure, .is-ritual) h2 { margin-top: 9px; font-size: 1.95rem; }
-  .kisara-me-memory-copy:is(.is-departure, .is-ritual) header > p:last-child { margin-top: 9px; }
-  .kisara-me-flight-instrument { height: 210px; }
-  .kisara-me-flight-manifest small { font-size: .74rem; }
+  .kisara-me-memory-copy.is-ritual { padding-top: 42px; }
+
+  .kisara-me-memory-copy.is-ritual h2 { margin-top: 9px; font-size: 1.95rem; }
+  .kisara-me-memory-copy.is-ritual header > p:last-child { margin-top: 9px; }
+
+
 
 }
 
