@@ -200,7 +200,7 @@ function fixture(component: typeof components[number], reduced = false) {
       video.setAttribute("data-src", "/fridge.mp4");
       const stage = new Element();
       stage.setAttribute("data-fridge-physics", "");
-      for (let index = 0; index < 4; index++) {
+      for (let index = 0; index < 5; index++) {
         const item = new Element("button");
         item.setAttribute("data-fridge-body", "");
         stage.append(item);

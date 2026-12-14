@@ -128,7 +128,13 @@ export const initKisaraChibiStage = (root: HTMLElement) => {
     return characterSizes.get(id) || { width: 120, height: 180 };
   };
 
+  // The embedded root anchors the cast. The whole board is available for play.
+  let playArea = { left: 0, top: 0, right: 0, bottom: 0 };
   const measureCharacters = () => {
+    const board = homeChapter ?? root;
+    const left = homeChapter ? -root.offsetLeft : 0;
+    const top = homeChapter ? -root.offsetTop : 0;
+    playArea = { left, top, right: left + board.clientWidth, bottom: top + board.clientHeight };
     nodes.forEach((node, id) => {
       characterSizes.set(id, { width: node.offsetWidth || 120, height: node.offsetHeight || 180 });
     });
@@ -137,9 +143,11 @@ export const initKisaraChibiStage = (root: HTMLElement) => {
 
   const clampPosition = (id, x, y) => {
     const { width, height } = dimensions(id);
+    const minX = playArea.left + (embedded ? 16 : 8);
+    const minY = playArea.top + (embedded ? 110 : 38);
     return {
-      x: Math.min(Math.max(8, x), Math.max(8, lastStageSize.width - width - 8)),
-      y: Math.min(Math.max(38, y), Math.max(38, lastStageSize.height - height - 24)),
+      x: Math.min(Math.max(minX, x), Math.max(minX, playArea.right - width - (embedded ? 16 : 8))),
+      y: Math.min(Math.max(minY, y), Math.max(minY, playArea.bottom - height - 24)),
     };
   };
 
@@ -315,6 +323,11 @@ export const initKisaraChibiStage = (root: HTMLElement) => {
     const direction = ayanoCenter.x >= kisaraCenter.x ? 1 : -1;
     const midpointX = (kisaraCenter.x + ayanoCenter.x) / 2;
     const midpointY = (kisaraCenter.y + ayanoCenter.y) / 2;
+    const { left, top, right, bottom } = playArea;
+    if (embedded) {
+      appleCutscene.style.inset = [top, root.clientWidth - right, root.clientHeight - bottom, left]
+        .map(value => value + "px").join(" ");
+    }
     const compactMinimum = Math.min(414, root.clientWidth * 1.08);
     const mediaWidth = Math.min(830, Math.max(compactMinimum, root.clientWidth * 0.7));
     const mediaHeight = mediaWidth * 540 / 740;
@@ -323,19 +336,19 @@ export const initKisaraChibiStage = (root: HTMLElement) => {
       if (margin * 2 >= available) return available / 2;
       return Math.min(Math.max(margin, value), available - margin);
     };
-    const cutinX = clampMediaCenter(midpointX, mediaWidth, root.clientWidth);
-    const cutinY = clampMediaCenter(midpointY - 12, mediaHeight, root.clientHeight);
-    const impactX = Math.min(Math.max(46, ayanoCenter.x), root.clientWidth - 46);
-    const impactY = Math.min(Math.max(70, ayanoCenter.y), root.clientHeight - 54);
+    const cutinX = playArea.left + clampMediaCenter(midpointX - playArea.left, mediaWidth, playArea.right - playArea.left);
+    const cutinY = playArea.top + clampMediaCenter(midpointY - playArea.top - 12, mediaHeight, playArea.bottom - playArea.top);
+    const impactX = Math.min(Math.max(playArea.left + 46, ayanoCenter.x), playArea.right - 46);
+    const impactY = Math.min(Math.max(playArea.top + 70, ayanoCenter.y), playArea.bottom - 54);
 
-    appleCutscene.style.setProperty("--apple-x", `${cutinX}px`);
-    appleCutscene.style.setProperty("--apple-y", `${cutinY}px`);
+    appleCutscene.style.setProperty("--apple-x", `${cutinX - left}px`);
+    appleCutscene.style.setProperty("--apple-y", `${cutinY - top}px`);
     appleCutscene.style.setProperty("--apple-media-width", `${mediaWidth}px`);
     appleCutscene.style.setProperty("--apple-direction", `${direction}`);
     appleCutscene.style.setProperty("--apple-entry-x", `${direction > 0 ? -42 : 42}px`);
     appleCutscene.style.setProperty("--apple-exit-x", `${direction > 0 ? 24 : -24}px`);
-    appleCutscene.style.setProperty("--apple-impact-x", `${impactX}px`);
-    appleCutscene.style.setProperty("--apple-impact-y", `${impactY}px`);
+    appleCutscene.style.setProperty("--apple-impact-x", `${impactX - left}px`);
+    appleCutscene.style.setProperty("--apple-impact-y", `${impactY - top}px`);
 
     root.style.setProperty("--apple-throw-wind", direction > 0 ? "-5deg" : "5deg");
     root.style.setProperty("--apple-throw-release", direction > 0 ? "7deg" : "-7deg");
@@ -575,8 +588,8 @@ export const initKisaraChibiStage = (root: HTMLElement) => {
   const layoutGroup = (ids, placement) => {
     const ordered = [...new Set(ids)].filter((id) => nodes.has(id));
     const items = ordered.map((id) => ({ id, ...dimensions(id) }));
-    const stageWidth = root.clientWidth;
-    const stageHeight = root.clientHeight;
+    const stageWidth = playArea.right - playArea.left;
+    const stageHeight = playArea.bottom;
     const maxWidth = Math.max(...items.map((item) => item.width));
     const maxHeight = Math.max(...items.map((item) => item.height));
     const anchor = placement.anchor;
@@ -591,15 +604,16 @@ export const initKisaraChibiStage = (root: HTMLElement) => {
       const preferredStartX = Number.isFinite(placement.startX)
         ? placement.startX
         : anchor.x - totalWidth / 2;
+      const inset = embedded ? 16 : 12;
       const startX = Math.min(
-        Math.max(12, preferredStartX),
-        Math.max(12, stageWidth - totalWidth - 12)
+        Math.max(playArea.left + inset, preferredStartX),
+        Math.max(playArea.left + inset, playArea.right - totalWidth - inset)
       );
       const preferredBaseline = Number.isFinite(placement.baseline)
         ? placement.baseline
         : anchor.y + maxHeight * 0.47;
       const baseline = Math.min(
-        Math.max(maxHeight + 54, preferredBaseline),
+        Math.max(playArea.top + maxHeight + (embedded ? 110 : 54), preferredBaseline),
         stageHeight - 30
       );
       let cursor = startX;
@@ -666,8 +680,8 @@ export const initKisaraChibiStage = (root: HTMLElement) => {
     const existingBounds = boundsOf(existing);
     const actorCenter = centerOf(id);
     const horizontalDelta = actorCenter.x - existingBounds.centerX;
-    const leftRoom = existingBounds.left - 12;
-    const rightRoom = root.clientWidth - existingBounds.right - 12;
+    const leftRoom = existingBounds.left - playArea.left - 12;
+    const rightRoom = playArea.right - existingBounds.right - 12;
     const placeOnLeft = Math.abs(horizontalDelta) < 12
       ? leftRoom > rightRoom
       : horizontalDelta < 0;
@@ -826,6 +840,7 @@ export const initKisaraChibiStage = (root: HTMLElement) => {
   };
   const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(scheduleLayout) : null;
   resizeObserver?.observe(root);
+  if (homeChapter) resizeObserver?.observe(homeChapter);
   window.addEventListener("resize", scheduleLayout, { passive: true, signal: lifecycle.signal });
   window.addEventListener("scroll", () => {
     stageRect = null;

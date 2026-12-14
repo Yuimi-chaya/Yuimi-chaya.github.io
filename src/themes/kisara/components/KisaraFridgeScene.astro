@@ -48,7 +48,7 @@ import { getThemePath } from "@/core/themes/registry";
           <span>门刚打开，</span>
           <strong>今天在做的东西先掉了下来。</strong>
         </h2>
-        <p class="kisara-fridge-copy-body">UE 还没喝完，AstrBot 仍在发酵，Blog 倒是已经膨成了一整袋。没有库存表，最近惦记什么，就先把什么塞进来。</p>
+        <p class="kisara-fridge-copy-body">UE 还没喝完，AstrBot 仍在发酵，Blog 倒是已经膨成了一整袋。TurnFlow 把草莓和薄荷拧成了双旋，最后滚出来的那颗……怎么还有只小猪？</p>
         <nav class="kisara-fridge-notes" aria-label="存货相关记录">
           <a href={getThemePath("kisara", "/projects/")}>实验台<Icon name="tabler:arrow-right" aria-hidden="true" /></a>
           <a href={getThemePath("kisara", "/blog/astrbot-plugin-dev-experience/")}>Bot 笔记<Icon name="tabler:arrow-right" aria-hidden="true" /></a>
@@ -144,6 +144,28 @@ import { getThemePath } from "@/core/themes/registry";
           <path d="M83 173c15-11 39-11 55 0-8 17-47 17-55 0Z" fill="#e9b16e" />
           <path d="M46 61c31 5 82 7 129-1" fill="none" stroke="#fff" stroke-width="3" opacity="0.26" />
           <path d="m38 19 16 8 18-7 19 7 20-8 20 8 20-7 17 8 18-8-9 27 9 190-18-7-18 9-20-8-20 9-19-9-19 8-18-9-17 8 8-190Z" fill="none" stroke="#53122f" stroke-width="3" opacity="0.68" />
+        </svg>
+      </button>
+
+      <button class="kisara-fridge-body is-turnflow" type="button" data-fridge-body data-fridge-kind="turnflow" aria-label="按住拖拽 TurnFlow 草莓薄荷双旋冰淇淋">
+        <svg viewBox="0 0 180 220" aria-hidden="true">
+          <defs>
+            <linearGradient id="tf-cup" x2="1" y2="0">
+              <stop stop-color="#238a94"/><stop offset=".36" stop-color="#a4f5e3"/>
+              <stop offset=".7" stop-color="#59d3c7"/><stop offset="1" stop-color="#23758e"/>
+            </linearGradient>
+          </defs>
+          <g stroke="#48243c" stroke-width="4" stroke-linejoin="round">
+            <path d="M113 99 139 18l18 7-25 77Z" fill="#ffda8c"/>
+            <path d="m137 31 13 12m-19 5 14 11m-19 5 13 12" stroke="#b16546"/>
+            <path d="M29 109Q9 84 47 72Q37 52 71 41Q92 34 81 13Q122 19 122 53Q151 63 139 83Q165 95 146 114Z" fill="#fff5dd"/>
+            <path d="M83 17Q135 61 47 72Q63 94 139 83Q145 61 119 53Q125 27 83 17Z" fill="#ff90aa" stroke="none"/>
+            <path d="M32 101Q94 110 139 83M48 72Q104 70 122 53" fill="none" stroke="#c34a70"/>
+            <path d="M21 105Q90 120 159 105L143 191Q91 211 37 191Z" fill="url(#tf-cup)"/>
+            <path d="M18 101Q89 112 162 101L160 116Q90 129 20 116Z" fill="#fffcde"/>
+            <path d="M50 135h80q10 0 10 10v21q0 9-10 9H82l-17 10 2-10H50q-9 0-9-9v-21q0-10 9-10Z" fill="#fff9e9" stroke-width="2"/>
+          </g>
+          <text x="90" y="162" fill="#48243c" font-family="Arial,sans-serif" font-weight="900" font-size="20" text-anchor="middle">TurnFlow</text>
         </svg>
       </button>
 
@@ -247,7 +269,14 @@ import { getThemePath } from "@/core/themes/registry";
         const replay = this.querySelector<HTMLButtonElement>("[data-fridge-replay]");
         const copy = this.querySelector<HTMLElement>(".kisara-fridge-copy");
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (!video || !stage || bodyElements.length !== 4) return;
+        const drops = [
+          { x: .51, delay: 0, angle: -.09, vx: -34, vy: 120, spin: -.53 },
+          { x: .61, delay: 164, angle: .06, vx: 12, vy: 164, spin: .61 },
+          { x: .73, delay: 242, angle: -.045, vx: -16, vy: 98, spin: -.38 },
+          { x: .83, delay: 440, angle: .09, vx: 8, vy: 134, spin: -.31 },
+          { x: .94, delay: 754, angle: .08, vx: -22, vy: 200, spin: .88 }
+        ];
+        if (!video || !stage || bodyElements.length !== drops.length) return;
         bindVideoStill(video, this.querySelector<HTMLImageElement>(".kisara-fridge-last-frame"), signal);
 
         let sceneVisible = false;
@@ -277,8 +306,9 @@ import { getThemePath } from "@/core/themes/registry";
         let bodiesLaunched = false;
         const launchTimers: number[] = [];
         const bodyDropStartTime = 0.88 / 1.5;
-        const spawnRatios = [0.57, 0.69, 0.82, 0.94];
-        const settledAngles = [-0.09, 0.06, -0.045, 0.08];
+        const spawnX = (index: number) => boundsWidth < 760
+          ? boundsWidth * ((index + .5) / drops.length)
+          : boundsWidth * drops[index].x;
         const hydrateMedia = () => {
           this.querySelectorAll<HTMLImageElement>("img[loading]").forEach((image) => {
             image.loading = "eager";
@@ -297,7 +327,7 @@ import { getThemePath } from "@/core/themes/registry";
           y: 0,
           vx: 0,
           vy: 0,
-          angle: settledAngles[index],
+          angle: drops[index].angle,
           angularVelocity: 0,
           width: 1,
           height: 1,
@@ -351,11 +381,11 @@ import { getThemePath } from "@/core/themes/registry";
             body.active = false;
             body.dragging = false;
             body.pointerId = -1;
-            body.x = boundsWidth * spawnRatios[index];
+            body.x = spawnX(index);
             body.y = -body.height * (0.8 + index * 0.52);
             body.vx = 0;
             body.vy = 0;
-            body.angle = settledAngles[index];
+            body.angle = drops[index].angle;
             body.angularVelocity = 0;
             body.element.classList.remove("is-launched", "is-dragging");
             renderBody(body);
@@ -367,9 +397,9 @@ import { getThemePath } from "@/core/themes/registry";
           bodiesLaunched = true;
           bodies.forEach((body, index) => {
             body.active = true;
-            body.x = boundsWidth * spawnRatios[index];
+            body.x = spawnX(index);
             body.y = floorY - body.height * 0.42;
-            body.angle = settledAngles[index];
+            body.angle = drops[index].angle;
             body.element.classList.add("is-launched");
             renderBody(body);
           });
@@ -446,9 +476,9 @@ import { getThemePath } from "@/core/themes/registry";
             body.y += body.vy * deltaTime;
             body.angle += body.angularVelocity * deltaTime;
 
-            const sideInset = body.width * 0.34;
+            const sideInset = body.width * .5;
             const ceiling = body.height * 0.28;
-            if (body.y < ceiling) {
+            if (body.y < ceiling && body.vy < 0) {
               body.y = ceiling;
               body.vy = Math.abs(body.vy) * 0.3;
               body.angularVelocity += body.vx * 0.0008;
@@ -467,7 +497,7 @@ import { getThemePath } from "@/core/themes/registry";
             if (body.y > bottom) {
               body.y = bottom;
               if (Math.abs(body.vy) > 72) {
-                body.vy = -Math.abs(body.vy) * 0.25;
+                body.vy = -Math.abs(body.vy) * (body.kind === "pig-capsule" ? .33 : .24);
                 body.angularVelocity += body.vx * 0.0016;
               } else {
                 body.vy = 0;
@@ -508,15 +538,15 @@ import { getThemePath } from "@/core/themes/registry";
             const timer = window.setTimeout(() => {
               if (signal.aborted || !bodiesLaunched || (!openingStarted && !opened)) return;
               body.active = true;
-              body.x = boundsWidth * spawnRatios[index];
+              body.x = spawnX(index);
               body.y = -body.height * 0.55;
-              body.vx = [-64, 34, -26, -38][index];
-              body.vy = 130 + index * 42;
-              body.angularVelocity = [-0.72, 0.58, -0.45, 0.4][index];
+              body.vx = drops[index].vx * (boundsWidth < 760 ? .09 : .85);
+              body.vy = drops[index].vy;
+              body.angularVelocity = drops[index].spin * (boundsWidth < 760 ? .48 : 1);
               body.element.classList.add("is-launched");
               renderBody(body);
               ensureLoop();
-            }, index * 115);
+            }, drops[index].delay);
             launchTimers.push(timer);
           });
         };

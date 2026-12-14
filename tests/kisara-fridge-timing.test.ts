@@ -24,7 +24,9 @@ test("Fridge inventory begins dropping just before the door reaches its open fra
   assert.match(fridgeSource, /bodyReleaseFrame = video\.requestVideoFrameCallback\(checkReleaseFrame\)/);
   assert.match(fridgeSource, /video\.cancelVideoFrameCallback\(bodyReleaseFrame\)/);
   assert.match(fridgeSource, /video\.currentTime >= bodyDropStartTime/);
-  assert.match(fridgeSource, /bodyElements\.length !== 4/);
+  assert.match(fridgeSource, /bodyElements\.length !== drops\.length/);
+  assert.match(fridgeSource, /data-fridge-kind="turnflow"/);
+  assert.equal(fridgeSource.match(/data-fridge-kind=/g)?.length, 5);
   assert.match(fridgeSource, /data-fridge-kind="pig-capsule"/);
   assert.match(fridgeSource, /mini-pig-scroll\.webp/);
 
