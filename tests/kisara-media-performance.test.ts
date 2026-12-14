@@ -74,9 +74,9 @@ test("Kisara Home renders its title abyss procedurally and pauses it with the Ga
   assert.match(homeSource, /const paintTitleAbyssFluid =/);
   assert.match(homeSource, /const titleAbyssRimCanvas =/);
   assert.doesNotMatch(homeSource, /titleAbyssTideCanvas/);
-  assert.equal((rimSource.match(/titleAbyssRimContext\.strokeText/g) ?? []).length, 1);
-  assert.match(rimSource, /getPropertyValue\("-webkit-text-stroke-color"\)/);
-  assert.doesNotMatch(rimSource, /rgba\(1,3,14,0\.98\)|rimGradient|rgba\(126,143,183/);
+  assert.doesNotMatch(rimSource, /strokeText|-webkit-text-stroke/);
+  assert.match(rimSource, /rim\.drawImage\(titleDataMaskCanvas, 0, 0\)[^]*"destination-out"[^]*"source-in"/);
+  assert.match(abyssSource, /"source-atop";\s*context\.drawImage\(titleAbyssRimCanvas, 0, 0\)/);
   assert.match(homeSource, /litePerformance \? 256 : mobilePerformance \? 384 : 640/);
   assert.match(homeSource, /Math\.max\(window\.devicePixelRatio \|\| 1, 1\.6\)/);
   assert.match(homeSource, /Math\.min\(deviceScale, 2304 \/ width, 680 \/ height\)/);

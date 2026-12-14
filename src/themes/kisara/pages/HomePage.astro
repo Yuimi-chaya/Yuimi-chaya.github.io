@@ -2102,28 +2102,29 @@ const gateStyle = [
         if (titleAbyssRimContext) {
           titleAbyssRimContext.setTransform(1, 0, 0, 1, 0, 0);
           titleAbyssRimContext.clearRect(0, 0, width, height);
-          titleAbyssRimContext.save();
-          titleAbyssRimContext.font = `${style.fontWeight} ${fontSize}px ${style.fontFamily}`;
-          titleAbyssRimContext.textAlign = "center";
-          titleAbyssRimContext.textBaseline = "alphabetic";
-          titleAbyssRimContext.lineJoin = "round";
-          titleAbyssRimContext.lineCap = "round";
-          titleAbyssRimContext.miterLimit = 2;
-          const fallbackTitle = title.querySelector(".kisara-title-base");
-          const fallbackStyle = fallbackTitle ? window.getComputedStyle(fallbackTitle) : style;
-          const fallbackStrokeColor = fallbackStyle
-            .getPropertyValue("-webkit-text-stroke-color")
-            .trim() || "rgba(176, 188, 207, 0.12)";
-          const fallbackStrokeWidth = Number.parseFloat(
-            fallbackStyle.getPropertyValue("-webkit-text-stroke-width")
-          ) || 2;
-          titleAbyssRimContext.strokeStyle = fallbackStrokeColor;
-          titleAbyssRimContext.lineWidth = Math.max(
-            1,
-            fallbackStrokeWidth * titleDataPixelRatio
-          );
-          titleAbyssRimContext.strokeText("Kisara", width * 0.5, baseline);
-          titleAbyssRimContext.restore();
+          // Carve a feathered reflection from the same alpha as the liquid.
+          // Build it only when the glyph mask changes.
+          const rim = titleAbyssRimContext;
+          const depth = clamp(fontSize * .006, 1, 3);
+          rim.save();
+          rim.drawImage(titleDataMaskCanvas, 0, 0);
+          rim.globalCompositeOperation = "destination-out";
+          for (const [distance, opacity] of [[.55, .52], [1.3, .58], [2.4, .72], [4, 1]]) {
+            rim.globalAlpha = opacity;
+            rim.drawImage(titleDataMaskCanvas, depth * distance * .58, depth * distance);
+          }
+          rim.globalCompositeOperation = "destination-over";
+          rim.globalAlpha = .14;
+          rim.drawImage(titleDataMaskCanvas, 0, 0);
+          rim.globalAlpha = 1;
+          rim.globalCompositeOperation = "source-in";
+          const light = rim.createLinearGradient(0, 0, width * .12, height);
+          light.addColorStop(0, "rgba(217, 224, 255, .49)");
+          light.addColorStop(.5, "rgba(146, 186, 255, .51)");
+          light.addColorStop(1, "rgba(166, 142, 255, .42)");
+          rim.fillStyle = light;
+          rim.fillRect(0, 0, width, height);
+          rim.restore();
         }
       };
 
@@ -4754,7 +4755,9 @@ const gateStyle = [
         context.drawImage(titleDataMaskCanvas, 0, 0);
         context.globalCompositeOperation = "source-over";
         paintTitleEnchant(context, titleDataMaskCanvas.width, titleDataMaskCanvas.height, chargeIntroProgress);
+        context.globalCompositeOperation = "source-atop";
         context.drawImage(titleAbyssRimCanvas, 0, 0);
+        context.globalCompositeOperation = "source-over";
         gate.classList.add("is-title-abyss-ready");
       };
 
