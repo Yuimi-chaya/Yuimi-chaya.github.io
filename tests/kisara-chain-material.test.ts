@@ -288,7 +288,7 @@ function geometryFixture(width: number, height = width * 0.22, customGaps?: numb
     },
     chainLinkUnitCache: new Map(),
     chainRig: null,
-    drawChainCrossings() {}, lightSteel() {},
+    drawChainCrossings() {},
     composeTitleChains: () => true,
     gate: { style: { getPropertyValue: () => "1" } },
     buildTitleChainRig, fitTitleChainConnector, orientTitleChainRing, partitionTitleChainRing, sampleTitleChainCurve, titleChainDefinitions,
@@ -685,7 +685,7 @@ test("rendered links keep connected apertures and complementary depth fragments 
         assert.ok(layer.every(record => record.arcMode === "full"), "Near/far wire arcs are independent of glyph clipping");
         records.push(...layer.filter(record => record.alpha > 0.01).map(record => ({ ...record, paintPlane: isFront ? "front" : "back" })));
       },
-      drawChainLeader() {}, drawTitleSealEtching() {}, drawChainShatterParticles() {}, drawChainRupture() {}, drawContractHeartImprint() {},
+      drawTitleSealEtching() {}, drawChainShatterParticles() {}, drawChainRupture() {}, drawContractHeartImprint() {},
       clearTitleChains() {}
     });
     let framesWithBothGroups = 0;
@@ -702,6 +702,7 @@ test("rendered links keep connected apertures and complementary depth fragments 
       for (const [position, fill] of sequence.entries()) {
         records = [];
         scope.drawTitleChains(timestamp += 40, fill);
+        if (intro >= .16) assert.equal(records.length, 0, "Every strand breaks on the same beat");
         assert.ok(records.every(record => record.heat >= 0 && record.heat <= (intro ? .19 : 0)),
           "The steel stays neutral through fill and reverse, with only brief local warmth at release");
         assert.equal((state as any).chainBackCanvas.style.opacity,
@@ -830,13 +831,13 @@ test("rendered links keep connected apertures and complementary depth fragments 
     assert.ok(forwardCrossingFrames > 2 && reverseCrossingFrames > 2,
       "Exercise the interlocked lower crossing in both scroll directions");
   }
-  assert.ok(home.includes("leader.sample.plane === \"back\" ? chainBackContext : chainFrontContext"));
+  assert.doesNotMatch(home, /drawChainLeader|lightSteel|leaderAlpha/);
   assert.ok(home.includes("* destinationFade"));
 });
 
 test("same-plane crossings paint complete chain groups without interleaving their half-rings", () => {
   const calls: { id: number; link: number; arc: string }[] = [];
-  const source = home.slice(home.indexOf("const drawChainLayer ="), home.indexOf("const drawChainLeader ="));
+  const source = home.slice(home.indexOf("const drawChainLayer ="), home.indexOf("const resolveBrokenSegmentMotion ="));
   const draw = vm.runInNewContext(`${source}; drawChainLayer`, {
     mobilePerformance: false, chainTitleBox: { width: 1200 },
     drawChainLinkArc: (_context: unknown, _sample: unknown, link: number, definition: { id: number },

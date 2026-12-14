@@ -178,7 +178,7 @@ test("chain crossings repaint in place with the upper strand last, without chang
   const records = [0, 0, 1, 1].map(id => ({
     definition: { id }, sample: { x: 64, y: 64 }, scale: 1, lengthScale: 1
   }));
-  const source = home.slice(home.indexOf("const drawChainCrossings ="), home.indexOf("const drawChainLeader ="));
+  const source = home.slice(home.indexOf("const drawChainCrossings ="), home.indexOf("const resolveBrokenSegmentMotion ="));
   const draw = vm.runInNewContext(`${source}; drawChainCrossings`, {
     chainRig: { crossings: [{ x: 64, y: 64, radius: 70, ids: [0, 1], overId: 0 }] },
     chainPixelRatio: 1.5, getChainLinkDimensions: () => ({ width: 32 }),
@@ -202,7 +202,7 @@ test("crossing repaint retains corner-overlapping wires and skips an already cor
       painted.push(Array.from(records, record => record.definition.id));
     }
   };
-  const source = home.slice(home.indexOf("const drawChainCrossings ="), home.indexOf("const drawChainLeader ="));
+  const source = home.slice(home.indexOf("const drawChainCrossings ="), home.indexOf("const resolveBrokenSegmentMotion ="));
   const draw = vm.runInNewContext(`${source}; drawChainCrossings`, state);
   const canvas = { save() {}, restore() {}, beginPath() {}, rect() {}, clip() {}, clearRect() {} };
   const records = [0, 1, 2].map(id => ({

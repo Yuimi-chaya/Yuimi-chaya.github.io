@@ -2364,28 +2364,6 @@ const gateStyle = [
         context.restore();
       };
 
-      const lightSteel = (context, fill, intro, front) => {
-        const width = chainCanvasWidth;
-        const height = chainCanvasHeight;
-        const focus = .5 + (front ? 1 : -1) * (.48 - .5 * fill + .11 * Math.sin(intro * 13));
-        const at = width * focus;
-        const span = width * .19;
-        const band = context.createLinearGradient(at - span, height * .34, at + span, height * .66);
-        band.addColorStop(0, "rgba(58,90,170,.12)");
-        band.addColorStop(.36, "rgba(82,138,237,.26)");
-        band.addColorStop(.47, "rgba(168,211,255,.5)");
-        band.addColorStop(.51, "rgba(239,252,255,.9)");
-        band.addColorStop(.54, "rgba(114,174,255,.36)");
-        band.addColorStop(.68, "rgba(134,119,213,.21)");
-        band.addColorStop(1, "rgba(42,67,134,.12)");
-        context.save();
-        context.globalCompositeOperation = "source-atop";
-        context.globalAlpha = (front ? .84 : .57) * (1 - phaseProgress(intro, .13, .42));
-        context.fillStyle = band;
-        context.fillRect(0, 0, width, height);
-        context.restore();
-      };
-
       const drawPostReleaseBloom = (context, x, y, radiusX, radiusY, rotation, alpha) => {
         context.save();
         context.translate(x, y);
@@ -3955,6 +3933,9 @@ const gateStyle = [
             titleColor.rgb = mix(
               titleColor.rgb, vec3(1.0, 0.82, 0.94) * titleColor.a, 1.0 - materialMask
             );
+            // Preserve the deep garnet shadows while the moving ridges catch light.
+            titleColor.rgb *= mix(vec3(1.0), vec3(1.22, .97, 1.06), finalFlow);
+            titleColor.rgb += vec3(.21, .022, .054) * titleColor.a * finalFlow;
             // Two in-glyph traces converge with the chain ash, then pulse with the heart.
             float contractDistance = (abs(vUv.x - 0.5) - (1.0 - uContractSweep) * 0.5) / 0.075;
             float contractBand = exp(-contractDistance * contractDistance);
@@ -4078,6 +4059,7 @@ const gateStyle = [
           flowFront: gl.getUniformLocation(program, "uFlowFront"),
           parallax: gl.getUniformLocation(program, "uParallax"),
         };
+        let imprint = null;
         let cssWidth = 0;
         let cssHeight = 0;
         let renderScale = 1;
@@ -4091,7 +4073,7 @@ const gateStyle = [
           const nextCssHeight = Math.max(1, rect.height);
           const deviceScale = Math.min(
             window.devicePixelRatio || 1,
-            litePerformance ? 0.74 : mobilePerformance ? 0.9 : 1.25
+            litePerformance ? 0.74 : mobilePerformance ? 0.9 : 1.6
           );
           const nextRenderScale = Math.min(
             deviceScale,
@@ -4130,18 +4112,19 @@ const gateStyle = [
           const baseline = pixelHeight * 0.5
             + ((metrics.actualBoundingBoxAscent || fontSize * 0.72)
               - (metrics.actualBoundingBoxDescent || fontSize * 0.16)) * 0.5;
-          const gradient = sourceContext.createLinearGradient(0, pixelHeight * 0.16, 0, pixelHeight * 0.86);
-          gradient.addColorStop(0, "#ffdce6");
-          gradient.addColorStop(0.24, "#ff8ca5");
-          gradient.addColorStop(0.58, "#ff315e");
-          gradient.addColorStop(1, "#c81343");
-          sourceContext.shadowColor = "rgba(255, 45, 96, 0.34)";
-          sourceContext.shadowBlur = Math.max(4, 10 * renderScale);
-          sourceContext.strokeStyle = "rgba(255, 235, 242, 0.82)";
-          sourceContext.lineWidth = Math.max(1.2, 1.8 * renderScale);
-          sourceContext.strokeText("Kisara", pixelWidth * 0.5, baseline);
-          sourceContext.fillStyle = gradient;
-          sourceContext.fillText("Kisara", pixelWidth * 0.5, baseline);
+          if (imprint) {
+            // The liquid layer has more overscan than the ink layer. Align their CSS centres.
+            const w = pixelWidth * 116 / 128;
+            const h = pixelHeight * 132 / 144;
+            sourceContext.drawImage(imprint, (pixelWidth - w) / 2, (pixelHeight - h) / 2, w, h);
+          } else {
+            const gradient = sourceContext.createLinearGradient(0, pixelHeight * .16, 0, pixelHeight * .86);
+            gradient.addColorStop(0, "#ff547d");
+            gradient.addColorStop(.46, "#dc073d");
+            gradient.addColorStop(1, "#6e042d");
+            sourceContext.fillStyle = gradient;
+            sourceContext.fillText("Kisara", pixelWidth * .5, baseline);
+          }
           sourceContext.restore();
 
           gl.viewport(0, 0, pixelWidth, pixelHeight);
@@ -4179,6 +4162,13 @@ const gateStyle = [
             titleLensCanvas.dataset.state = "lost";
             gate.style.setProperty("--kisara-title-source-opacity", "1");
             return;
+          }
+          if (!imprint && parameters.opacity > .001 && titleAbyssLastFill > .98 && titleAbyssCanvas) {
+            imprint = document.createElement("canvas");
+            imprint.width = titleAbyssCanvas.width;
+            imprint.height = titleAbyssCanvas.height;
+            imprint.getContext("2d").drawImage(titleAbyssCanvas, 0, 0);
+            resize(true);
           }
           resize();
           const scaleX = titleLensCanvas.width / Math.max(1, cssWidth);
@@ -4269,6 +4259,7 @@ const gateStyle = [
           destroy,
           draw,
           warm,
+          resetImprint: () => { imprint = null; },
           refresh: () => {
             transparentWarmup.reset();
             sizeDirty = true;
@@ -4728,6 +4719,7 @@ const gateStyle = [
         titleAbyssPointerX += (titleAbyssPointerTargetX - titleAbyssPointerX) * pointerEase;
         titleAbyssPointerY += (titleAbyssPointerTargetY - titleAbyssPointerY) * pointerEase;
         titleAbyssLastPaintTimestamp = timestamp;
+        if (chargeIntroProgress <= .001 && titleAbyssLastIntro !== 0) titleLensRenderer?.resetImprint();
         titleAbyssLastFill = fill;
         titleAbyssLastIntro = chargeIntroProgress;
 
@@ -5420,47 +5412,6 @@ const gateStyle = [
         }
       };
 
-      const drawChainLeader = (context, leader) => {
-        if (!leader || leader.alpha <= 0.002) return;
-        const { definition, sample, alpha, heat } = leader;
-        const dimensions = getChainLinkDimensions(definition);
-        const forward = definition.direction > 0 ? 1 : -1;
-        context.save();
-        context.translate(sample.x, sample.y);
-        context.rotate(sample.angle + (forward < 0 ? Math.PI : 0));
-        context.globalCompositeOperation = "screen";
-        context.lineCap = "round";
-        const trail = context.createLinearGradient(-dimensions.width * 1.9, 0, -dimensions.width * 0.08, 0);
-        trail.addColorStop(0, "rgba(185,195,207,0)");
-        trail.addColorStop(0.68, "rgba(255,255,255,0.08)");
-        trail.addColorStop(1, "rgba(255,248,252,0.5)");
-        context.globalAlpha = alpha * (0.28 + heat * 0.12);
-        context.strokeStyle = trail;
-        context.lineWidth = 1.05 + Math.abs(velocity) * 15;
-        context.beginPath();
-        context.moveTo(-dimensions.width * 1.9, 0);
-        context.lineTo(-dimensions.width * 0.08, 0);
-        context.stroke();
-        context.lineWidth = 0.95;
-        if (heat < 0.995) {
-          context.globalAlpha = alpha * 0.46 * (1 - heat);
-          context.strokeStyle = "rgba(193,202,210,0.9)";
-          context.beginPath();
-          context.moveTo(-dimensions.width * 0.34, 0);
-          context.lineTo(-dimensions.width * 0.07, 0);
-          context.stroke();
-        }
-        if (heat > 0.005) {
-          context.globalAlpha = alpha * 0.46 * heat;
-          context.strokeStyle = "rgba(212,134,144,0.92)";
-          context.beginPath();
-          context.moveTo(-dimensions.width * 0.34, 0);
-          context.lineTo(-dimensions.width * 0.07, 0);
-          context.stroke();
-        }
-        context.restore();
-      };
-
       const resolveBrokenSegmentMotion = (
         definition,
         breakSample,
@@ -5803,12 +5754,22 @@ const gateStyle = [
         const centerY = (chainGlyphLayout.centerY || chainTitleBox.top + chainTitleBox.height * .52)
           + chainTitleBox.height * .045;
         let remaining = isMobile ? 36 : 72;
+        // Stratify over the full strand so the tail bursts on the same frame as the head.
+        const counts = new Map();
+        for (const record of records) counts.set(record.definition.id, (counts.get(record.definition.id) ?? 0) + 1);
+        const seen = new Map();
         const emittedByChain = new Map();
         context.save();
         context.lineCap = "round";
         context.lineJoin = "round";
         for (const record of records) {
           if (remaining <= 0) break;
+          const id = record.definition.id;
+          const cursor = seen.get(id) ?? 0;
+          seen.set(id, cursor + 1);
+          const count = counts.get(id);
+          const slots = isMobile ? 6 : 8;
+          if (Math.floor(cursor * slots / count) === Math.floor((cursor + 1) * slots / count)) continue;
           if ((emittedByChain.get(record.definition.id) ?? 0) >= (isMobile ? 12 : 24)) continue;
           const born = smootherstep(clamp(record.age / 0.045, 0, 1));
           const fade = 1 - smootherstep(clamp((record.age - 0.58) / 0.42, 0, 1));
@@ -5839,12 +5800,17 @@ const gateStyle = [
             const originY = record.sample.y
               + localRimX * sampleSine
               + localRimY * sampleCosine;
-            const { x, y, angle } = sampleChainAsh(
+            const path = sampleChainAsh(
               originX, originY, centerX, centerY,
-              chainTitleBox.height * (seedB - .5) * .16, record.age
+              chainTitleBox.height * (seedB - .5) * .86,
+              clamp((record.age - .19) / .81, 0, 1)
             );
-            const shardLength = (3 + seedB * 4.6) * (1 - record.age * .45);
-            const shardWidth = (.9 + seedC * 1.2) * (1 - record.age * .35);
+            const kick = Math.sin(Math.PI * Math.min(1, record.age * 1.9)) * dimensions.width;
+            const x = path.x + kick * (seedC - .5) * 2.4;
+            const y = path.y + kick * (seedA - .5) * 3.6;
+            const angle = path.angle + (seedB - .5) * kick * .17;
+            const shardLength = (5 + seedB * 11.5) * (1 - record.age * .45);
+            const shardWidth = (1.2 + seedC * 2.3) * (1 - record.age * .35);
             const directionX = Math.cos(angle);
             const directionY = Math.sin(angle);
             const perpendicularX = -directionY;
@@ -5855,7 +5821,7 @@ const gateStyle = [
 
             context.globalCompositeOperation = "source-over";
             context.globalAlpha = shardAlpha;
-            context.fillStyle = shardBody;
+            context.fillStyle = seedB > .68 ? "#ff1956" : shardBody;
             context.beginPath();
             context.moveTo(
               x + directionX * halfLength,
@@ -5873,7 +5839,7 @@ const gateStyle = [
             context.fill();
 
             context.globalAlpha = shardAlpha * 0.92;
-            context.strokeStyle = shardRim;
+            context.strokeStyle = seedC > .36 ? "#fff1dc" : shardRim;
             context.lineWidth = 0.58 + seedC * 0.64;
             context.beginPath();
             context.moveTo(
@@ -5976,12 +5942,6 @@ const gateStyle = [
         };
         stroke(.22, "rgb(234,74,121)", isMobile ? 1 : 1.5);
         context.save();
-        context.beginPath();
-        context.rect(centerX - reach - band, chainTitleBox.top - chainTitleBox.height * .3,
-          band, chainTitleBox.height * 1.6);
-        context.rect(centerX + reach, chainTitleBox.top - chainTitleBox.height * .3,
-          band, chainTitleBox.height * 1.6);
-        context.clip();
         const gloss = context.createLinearGradient(centerX - reach - band, 0, centerX + reach + band, 0);
         const edge = band / (reach * 2 + band * 2);
         gloss.addColorStop(0, "rgba(255,149,187,0)");
@@ -5991,8 +5951,8 @@ const gateStyle = [
         gloss.addColorStop(1 - edge * .5, "rgb(255,194,216)");
         gloss.addColorStop(1, "rgba(255,149,187,0)");
         stroke(.32, gloss, 0);
-        stroke(.24, "rgb(255,75,132)", isMobile ? 3 : 4.5);
-        stroke(.88, "rgb(255,222,233)", isMobile ? .8 : 1.2);
+        stroke(.24, gloss, isMobile ? 3 : 4.5);
+        stroke(.88, gloss, isMobile ? .8 : 1.2);
         context.restore();
         context.restore();
       };
@@ -6068,8 +6028,80 @@ const gateStyle = [
         context.restore();
       };
 
+      const drawSealImpact = (intro, visibility, compact) => {
+        const age = phaseProgress(intro, .125, .4);
+        const release = phaseProgress(intro, .38, .74);
+        if ((age <= 0 || age >= 1) && (release <= 0 || release >= 1)) return;
+        const x = (chainGlyphLayout.centerX || chainTitleBox.left + chainTitleBox.width * .5)
+          + chainTitleBox.width * .012;
+        const y = (chainGlyphLayout.centerY || chainTitleBox.top + chainTitleBox.height * .52)
+          + chainTitleBox.height * .045;
+        const h = chainTitleBox.height;
+        const ctx = chainFrontContext;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(-.09);
+        // Tapered ink strokes open a gap around the lettering on the impact frame.
+        if (age < 1) {
+          const count = compact ? 22 : 44;
+          const power = visibility * (1 - age) * Math.min(1, age * 36);
+          for (let i = 0; i < count; i++) {
+            const a = (i + randomSeed(i + 123) * .8) * fullTurn / count;
+            const r = randomSeed(i * 29 + 17);
+            const dx = Math.cos(a) * chainTitleBox.width * .72;
+            const dy = Math.sin(a) * h * .8;
+            const tail = .12 + age * .68 + .25 * r;
+            const tip = Math.min(1, tail + .18 + r * .38);
+            const thickness = (.5 + r * 2.8) * (1 - age);
+            ctx.globalAlpha = power * (.52 + .48 * r);
+            ctx.fillStyle = i % 4 === 0 ? "#2c0e32" : i % 3 ? "#fff4eb" : "#ff2258";
+            ctx.beginPath();
+            ctx.moveTo(dx * tail, dy * tail);
+            ctx.lineTo(dx * tip, dy * tip);
+            ctx.lineTo(dx * (tip - .08) - Math.sin(a) * thickness,
+              dy * (tip - .08) + Math.cos(a) * thickness);
+            ctx.fill();
+          }
+        } else {
+          // The second beat unspools the collected fragments into two broken crescents.
+          const power = Math.sin(release * Math.PI) * visibility;
+          ctx.scale(1, .46);
+          for (let i = 0; i < 2; i++) {
+            const start = i * Math.PI + release * 2.6;
+            const radius = h * (.24 + release * 1.22);
+            const length = 2.7 * (1 - release * .7);
+            ctx.globalAlpha = power * .86;
+            ctx.fillStyle = i ? "#ffeaca" : "#ff356c";
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, start, start + length);
+            for (let k = 15; k >= 0; k--) {
+              const u = k / 16;
+              const a = start + length * u;
+              const inset = h * .065 * Math.sin(u * Math.PI) * (1.35 - u);
+              ctx.lineTo((radius - inset) * Math.cos(a), (radius - inset) * Math.sin(a));
+            }
+            ctx.fill();
+            for (let k = 0; k < (compact ? 7 : 15); k++) {
+              const seed = randomSeed(k * 17 + i * 71 + 4);
+              const a = start + length * k / 15 - seed * .42;
+              const r = radius + h * (seed - .4) * (.18 + release * .7);
+              const dx = Math.cos(a), dy = Math.sin(a);
+              const size = h * (.018 + .05 * seed);
+              ctx.fillStyle = k % 3 ? "#fff1cd" : "#ff155a";
+              ctx.beginPath();
+              ctx.moveTo(dx * r, dy * r);
+              ctx.lineTo(dx * (r + size * .53) + dy * size, dy * (r + size * .53) - dx * size);
+              ctx.lineTo(dx * r + dy * size * 2, dy * r - dx * size * 2);
+              ctx.fill();
+            }
+          }
+        }
+        ctx.restore();
+      };
+
       const drawChainRupture = (timestamp, intro, events, visibility, isMobile) => {
         if (!chainFrontContext || !chainBackContext || events.length === 0) return;
+        drawSealImpact(intro, visibility, isMobile);
         const steps = isMobile ? 5 : 8;
         for (const event of events) {
           const p = event.traceProgress;
@@ -6167,7 +6199,6 @@ const gateStyle = [
         };
         const shatterRecords = [];
         const ruptureEvents = [];
-        const leaders = [];
         // Only the narrow band around a fresh fracture picks up the warm seal light.
         const resolveChainHeat = (order, seed = .5) => {
           const flash = phaseProgress(intro, .09, .15) * (1 - phaseProgress(intro, .18, .31));
@@ -6220,8 +6251,7 @@ const gateStyle = [
                 0.82
               )
             : 1;
-          const breakDelay = definition.id * 0.055;
-          const breakStart = 0.105 + breakDelay;
+          const breakStart = .125;
           const definitionBreakLinear = clamp((intro - breakStart) / 0.05, 0, 1);
           const definitionBreakOpen = easeOutCubic(definitionBreakLinear);
           const definitionSnapLinear = clamp((intro - breakStart) / 0.09, 0, 1);
@@ -6303,37 +6333,6 @@ const gateStyle = [
             snapPulse: definitionSnapPulse,
             releaseFade
           });
-          const leaderUnit = definition.direction > 0
-            ? -spacing.entryOverscan + travel * travelSpan
-            : 1 + spacing.entryOverscan - travel * travelSpan;
-          const leaderTravelUnit = leaderUnit
-            + frameDistanceFeed * phaseProgress(build, 0.84, 0.995);
-          const leaderSample = sampleTitleChainTravel(
-            definition,
-            path,
-            leaderTravelUnit,
-            spacing,
-            fill,
-            intro,
-            timestamp
-          );
-          const leaderOrder = definition.direction > 0 ? leaderUnit : 1 - leaderUnit;
-          const leaderHeat = resolveChainHeat(leaderOrder, breakSeed * 0.73);
-          const leaderAlpha = visibility
-            * chainMaterialVisibility
-            * phaseProgress(build, 0.06, 0.13)
-            * (1 - phaseProgress(build, 0.82, 0.99))
-            * (1 - releaseFade)
-            * resolveCanvasEdgeFade(leaderSample)
-            * resolveCenterDissolve(leaderSample);
-          if (leaderAlpha > 0.002) {
-            leaders.push({
-              definition,
-              sample: leaderSample,
-              alpha: leaderAlpha,
-              heat: leaderHeat
-            });
-          }
           const rawSamples = [];
           const jointSamples = [];
           const rawSampleAt = (index) => rawSamples[index + 2] ??= sampleTitleChainTravel(
@@ -6402,23 +6401,13 @@ const gateStyle = [
             if (definitionBreakOpen > 0.001) {
               const side = shatterSide;
               if (linkIndex === breakLinkIndex) alpha *= Math.max(0, 1 - definitionBreakOpen);
-              const sideSpan = Math.max(
-                0.08,
-                side < 0 ? breakDistanceUnit : 1 - breakDistanceUnit
-              );
-              const distanceFromBreak = Math.abs(distanceUnit - breakDistanceUnit);
-              const shatterOrder = clamp(distanceFromBreak / sideSpan, 0, 1);
               const shatterSeed = randomSeed(
                 23003
                   + definition.id * 307.1
                   + linkIndex * 43.7
                   + (side > 0 ? 19.3 : 0)
               );
-              const shatterStart = breakStart
-                + 0.008
-                + shatterOrder * 0.17
-                + shatterSeed * 0.014;
-              shatterAge = clamp((intro - shatterStart) / 0.52, 0, 1);
+              shatterAge = clamp((intro - breakStart) / .43, 0, 1);
               if (shatterAge > 0.001) {
                 const particleAlpha = visibility
                   * phaseProgress(build, 0.02, 0.07)
@@ -6484,11 +6473,6 @@ const gateStyle = [
         drawChainLayer(chainFrontContext, layerRecords.frontFrame, true);
         drawChainCrossings(chainBackContext, layerRecords.backWeave, false);
         drawChainCrossings(chainFrontContext, layerRecords.frontWeave, true);
-        lightSteel(chainBackContext, fill, intro, false);
-        lightSteel(chainFrontContext, fill, intro, true);
-        for (const leader of leaders) {
-          drawChainLeader(leader.sample.plane === "back" ? chainBackContext : chainFrontContext, leader);
-        }
         drawTitleSealEtching(intro, visibility, isMobile);
         drawChainShatterParticles(chainFrontContext, shatterRecords, isMobile);
         drawChainRupture(timestamp, intro, ruptureEvents, visibility, isMobile);
