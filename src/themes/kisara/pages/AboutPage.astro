@@ -4,21 +4,26 @@ import aboutStylesheet from "../styles/about.css?url";
 import { Icon } from "astro-icon/components";
 import {
   animeFavorites,
-  currentSignals,
   favoriteGames,
   profileIdentity,
-  profileTech,
   xpFavorites
 } from "@/core/data/profile";
 import { getThemePath } from "@/core/themes/registry";
 
-const techPresentation = {
-  unity: { icon: "simple-icons:unity", code: "U3D" },
-  blender: { icon: "simple-icons:blender", code: "BLD" },
-  ue5: { icon: "simple-icons:unrealengine", code: "UE5" },
-  mmd: { icon: "tabler:movie", code: "MMD" },
-  astrbot: { icon: "tabler:terminal-2", code: "BOT" }
-} as const;
+import { projectEntries } from "@/core/data/projects";
+
+const carryOn = [
+  { id: "yuimi-blog", name: "Yuimi Lab", note: "用 Astro 做三套主题，文章只写一份。" },
+  { id: "turnflow", name: "TurnFlow", note: "让 AstrBot 等我把话说完。" },
+  { id: "biandengbao", name: "便蹬宝", note: "用手机接着跑电脑上的 Codex 任务。" },
+  { id: "codex-pet-patch", name: "Codex 桌宠", note: "鼠标挪到哪儿，它就看向哪儿。" }
+].map(item => ({ ...item, project: projectEntries.find(project => project.id === item.id)! }));
+
+const currentSignals = [
+  { label: "一句补充", text: "我打出「还有」时，希望机器人先等等。" },
+  { label: "一点私心", text: "想给喜欢的角色，做一个能走进去的首页。" },
+  { label: "一个彩蛋", text: "冰箱里的小猪可以拎起来，也可以甩出去。" }
+];
 
 const scenes = [
   { key: "profile", label: "PROFILE", title: "档案" },
@@ -116,18 +121,21 @@ const railScenes = scenes.slice(0, -1);
             <p>第一次被带离封闭的地方，世界像一张刚打开的舷窗。技术栈也一样：先带上手边能用的东西，再慢慢飞远。</p>
           </header>
           <div class="kisara-me-flight-instrument" data-me-flight-dial>
-            <span class="kisara-me-flight-dial" aria-hidden="true"><i></i><i></i><b></b></span>
+            <svg class="kisara-me-flight-route" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M15 397Q-15 301 74 225T126 121C102 83 19 76 42 24Q53 1 98 4" fill="none" stroke="#4863a9" stroke-width="1.5" stroke-dasharray="4 5"/>
+              <path d="m88 0 31 5-30 9 7-8Z" fill="#bb3054"/>
+            </svg>
             <ol class="kisara-me-flight-manifest">
-              {profileTech.map((tech, index) => (
+              {carryOn.map(({ name, note, project }) => (
                 <li>
-                  <span>{String(index + 1).padStart(2, "0")}</span>
-                  <i><Icon name={techPresentation[tech.key].icon} aria-hidden="true" /></i>
-                  <div><strong>{tech.name}</strong><small>{tech.note}</small></div>
-                  <b>{techPresentation[tech.key].code}</b>
+                  <a href={project.href} target="_blank" rel="noreferrer">
+                    <strong>{name}</strong>
+                    <b>{project.language} ↗</b>
+                    <small>{note}</small>
+                  </a>
                 </li>
               ))}
             </ol>
-            <span class="kisara-me-flight-horizon" aria-hidden="true"><i></i></span>
           </div>
           <footer><span>BAYRON AIR / FIRST FLIGHT</span><i></i><strong>TOOLS ON BOARD</strong></footer>
         </div>
