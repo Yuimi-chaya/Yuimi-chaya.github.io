@@ -12,7 +12,12 @@ import { getThemePath } from "@/core/themes/registry";
 
 import { projectEntries } from "@/core/data/projects";
 
-const repo = (id: typeof projectEntries[number]["id"]) => projectEntries.find(item => item.id === id)!.href;
+const carryOn = [
+  { id: "yuimi-blog", name: "Yuimi Lab", note: "三套主题，共用一份文章" },
+  { id: "turnflow", name: "TurnFlow", note: "AstrBot 私聊回合管理" },
+  { id: "biandengbao", name: "便蹬宝", note: "用手机接续 Codex 任务" },
+  { id: "codex-pet-patch", name: "Codex 桌宠", note: "桌宠视线跟随鼠标" }
+].map(item => ({ ...item, project: projectEntries.find(project => project.id === item.id)! }));
 
 const currentSignals = [
   { label: "一句补充", text: "我打出「还有」时，希望机器人先等等。" },
@@ -113,10 +118,20 @@ const railScenes = scenes.slice(0, -1);
           <header>
             <p class="kisara-me-memory-kicker"><span>01</span> DEPARTURE LOG / TECH</p>
             <h2>Leave the cave.<br /><em>Carry the tools.</em></h2>
+            <p>第一次被带离封闭的地方，世界像一张刚打开的舷窗。技术栈也一样：先带上手边能用的东西，再慢慢飞远。</p>
           </header>
-          <div class="kisara-me-project-notes">
-            <p>我用 Astro 给 <a href={repo("yuimi-blog")} target="_blank" rel="noreferrer">Yuimi Lab</a> 做了三套主题。同一篇文章，今天可以夹进手帐，明天也能藏进动画里。</p>
-            <p>消息分好几条发时，<a href={repo("turnflow")} target="_blank" rel="noreferrer">TurnFlow</a> 让机器人等我说完。离开电脑，用<a href={repo("biandengbao")} target="_blank" rel="noreferrer">便蹬宝</a>在手机上接着写。让<a href={repo("codex-pet-patch")} target="_blank" rel="noreferrer">桌宠</a>跟着鼠标转头，纯粹是觉得好玩。</p>
+          <div class="kisara-me-flight-instrument" data-me-flight-dial>
+            <span class="kisara-me-flight-dial" aria-hidden="true"></span>
+            <ol class="kisara-me-flight-manifest">
+              {carryOn.map(({ name, note, project }, index) => (
+                <li>
+                  <a href={project.href} target="_blank" rel="noreferrer">
+                    <span>0{index + 1}</span> <strong>{name}</strong>
+                    <small>{note}</small>
+                  </a>
+                </li>
+              ))}
+            </ol>
           </div>
           <footer><span>BAYRON AIR / FIRST FLIGHT</span><i></i><strong>TOOLS ON BOARD</strong></footer>
         </div>
@@ -376,6 +391,8 @@ const railScenes = scenes.slice(0, -1);
       const root = document.querySelector("[data-kisara-me]");
       let transitionTimer = 0;
       let edgeTimer = 0;
+      let flightFrame = 0;
+      let flightDial = null;
       let prepareFoundSelfReturn = () => {};
       let stopEpilogueAudio = () => {};
 
@@ -384,6 +401,7 @@ const railScenes = scenes.slice(0, -1);
         stopEpilogueAudio();
         window.clearTimeout(transitionTimer);
         window.clearTimeout(edgeTimer);
+        window.cancelAnimationFrame(flightFrame);
         lifecycle.abort();
         document.documentElement.classList.remove("kisara-me-locked");
         document.body.classList.remove("kisara-me-page");
@@ -403,6 +421,7 @@ const railScenes = scenes.slice(0, -1);
       const memoryReturnKicker = root.querySelector("[data-me-memory-return-kicker]");
       const memoryReturnLabel = root.querySelector("[data-me-memory-return-label]");
       const epilogueAudioTrigger = root.querySelector("[data-me-epilogue-audio]");
+      flightDial = root.querySelector("[data-me-flight-dial]");
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const visitedMemoryScenes = new Set();
       const foundSelfVisitedScenes = new Set([0]);
@@ -449,6 +468,25 @@ const railScenes = scenes.slice(0, -1);
       document.documentElement.classList.add("kisara-me-locked");
       document.body.classList.add("kisara-me-page");
       window.scrollTo(0, 0);
+
+      let flightTargetRoll = 0;
+      let flightTargetTilt = 0;
+
+      const commitFlightPose = () => {
+        flightFrame = 0;
+        if (!(flightDial instanceof HTMLElement)) return;
+        flightDial.style.setProperty("--flight-roll", flightTargetRoll.toFixed(3));
+        flightDial.style.setProperty("--flight-tilt", flightTargetTilt.toFixed(3));
+      };
+
+      const queueFlightPose = (roll, tilt) => {
+        if (!(flightDial instanceof HTMLElement) || reduceMotion) return;
+        flightTargetRoll = Math.max(-1, Math.min(1, roll));
+        flightTargetTilt = Math.max(-1, Math.min(1, tilt));
+        if (!flightFrame) flightFrame = window.requestAnimationFrame(commitFlightPose);
+      };
+
+      const resetFlightPose = () => queueFlightPose(0, 0);
 
       const foundSelfTicketKey = "yuimi-kisara-found-self-ticket-v1";
       const canTriggerFoundSelf = () => activeIndex === 4
@@ -515,6 +553,15 @@ const railScenes = scenes.slice(0, -1);
         }
       };
 
+      const trackFlightPose = (clientX, clientY) => {
+        if (activeIndex !== 1 || reduceMotion) return;
+        const bounds = root.getBoundingClientRect();
+        if (!bounds.width || !bounds.height) return;
+        const roll = ((clientX - bounds.left) / bounds.width - 0.5) * 2;
+        const tilt = ((clientY - bounds.top) / bounds.height - 0.5) * 2;
+        queueFlightPose(roll, tilt);
+      };
+
       const setActiveScene = (nextIndex, instant = false) => {
         const boundedIndex = Math.max(0, Math.min(scenes.length - 1, nextIndex));
         if (boundedIndex === activeIndex && !instant) return false;
@@ -530,6 +577,7 @@ const railScenes = scenes.slice(0, -1);
         if (boundedIndex >= 0 && boundedIndex <= 4) foundSelfVisitedScenes.add(boundedIndex);
         if (boundedIndex >= 5) foundSelfDisqualified = true;
         rememberScene(boundedIndex);
+        if (boundedIndex !== 1) resetFlightPose();
         root.dataset.direction = boundedIndex >= previousIndex ? "next" : "previous";
         root.dataset.activeScene = String(boundedIndex);
         root.classList.toggle("is-switching", !instant && !reduceMotion);
@@ -637,6 +685,17 @@ const railScenes = scenes.slice(0, -1);
         touchStartY = null;
         touchStartX = null;
       }, { signal });
+
+      root.addEventListener("pointermove", (event) => {
+        if (activeIndex !== 1 || event.pointerType === "touch" || reduceMotion) return;
+        trackFlightPose(event.clientX, event.clientY);
+      }, { signal });
+
+      root.addEventListener("mousemove", (event) => {
+        trackFlightPose(event.clientX, event.clientY);
+      }, { signal });
+
+      root.addEventListener("pointerleave", resetFlightPose, { signal });
 
       markers.forEach((marker) => marker.addEventListener("click", () => {
         if (!(marker instanceof HTMLElement)) return;
