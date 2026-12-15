@@ -273,23 +273,18 @@ const railScenes = scenes.slice(0, -1);
                 <span class="is-shu">hand</span>
               </em>
             </h2>
-            <p aria-live="polite" data-save-note>从夜之城开到天亮。选一段风景，读一条存档。</p>
+            <p>从夜之城开到天亮。那些舍不得下线的夜晚，都留在了存档里。</p>
           </header>
-          <div class="kisara-me-shared-saves" role="group" aria-label="游戏存档">
-            {favoriteGames.map((game) => (
-              <button type="button" aria-pressed="false" data-game={game.key} data-save={gameMemories[game.key]}>
-                <strong>
-                  {game.key === "cyberpunk-2077" ? <>{game.title.split(" ")[0]} <em>2077</em></> : game.title}
-                </strong>
-                {game.key === "kovaaks" && (
-                  <svg aria-hidden="true" viewBox="0 0 136 38">
-                    <path d="M4 32 Q42 40 130 5" fill="none" stroke="currentColor" />
-                    <circle cx="130" cy="5" r="3" fill="currentColor" />
-                  </svg>
-                )}
-              </button>
+          <div class="kisara-me-shared-saves" role="group" aria-label="游戏片尾字幕">
+            {favoriteGames.map((game, index) => (
+              <div class="kisara-game-credit" style={`--credit-index: ${index}`}>
+                <strong>{game.title}</strong>
+                <span>{gameMemories[game.key]}</span>
+              </div>
             ))}
-            <span class="kisara-save-ending" role="status"></span>
+            <div class="kisara-game-credit is-last" style={`--credit-index: ${favoriteGames.length}`}>
+              再打一把。然后，天就亮了。
+            </div>
           </div>
         </div>
       </article>
@@ -436,32 +431,7 @@ const railScenes = scenes.slice(0, -1);
       const memoryReturnLabel = root.querySelector("[data-me-memory-return-label]");
       const epilogueAudioTrigger = root.querySelector("[data-me-epilogue-audio]");
       flightDial = root.querySelector("[data-me-flight-dial]");
-      const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-      const reduceMotion = motionPreference.matches;
-      const saves = root.querySelectorAll("[data-save]");
-      const note = root.querySelector("[data-save-note]");
-      const ending = root.querySelector(".kisara-save-ending");
-      const played = new Set();
-      let endingTimer;
-      const closeEnding = () => {
-        clearTimeout(endingTimer);
-        ending.textContent = "";
-      };
-      signal.addEventListener("abort", closeEnding, { once: true });
-      ending.parentElement.addEventListener("focusin", closeEnding, { signal });
-      ending.addEventListener("click", closeEnding, { signal });
-      saves.forEach((save) => save.addEventListener("click", () => {
-        closeEnding();
-        saves.forEach((item) => item.setAttribute("aria-pressed", String(item === save)));
-        note.textContent = save.dataset.save;
-        if (!motionPreference.matches) note.animate([{ opacity: 0, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }], 320);
-        played.add(save);
-        if (played.size === saves.length) {
-          played.clear();
-          ending.textContent = "再打一把。\n然后，天就亮了。";
-          endingTimer = setTimeout(closeEnding, 4200);
-        }
-      }, { signal }));
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const visitedMemoryScenes = new Set();
       const foundSelfVisitedScenes = new Set([0]);
       let activeIndex = 0;
@@ -605,7 +575,6 @@ const railScenes = scenes.slice(0, -1);
         const boundedIndex = Math.max(0, Math.min(scenes.length - 1, nextIndex));
         if (boundedIndex === activeIndex && !instant) return false;
 
-        closeEnding();
         root.scrollTop = 0;
         const previousIndex = activeIndex;
         activeIndex = boundedIndex;
