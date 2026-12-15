@@ -9,6 +9,7 @@ import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypeExpressiveCode from "rehype-expressive-code";
 import * as pagefind from "pagefind";
 import { fileURLToPath } from "node:url";
+import { viteDevLogger } from "./scripts/vite-dev-logger.mjs";
 
 const expressiveCodeOptions = {
   themes: ["github-dark"],
@@ -87,6 +88,7 @@ const pagefindIntegration = () => ({
 export default defineConfig({
   site: "https://yuimi-chaya.github.io",
   output: "static",
+  vite: { plugins: [viteDevLogger] },
   prefetch: {
     prefetchAll: false,
     defaultStrategy: "tap"
