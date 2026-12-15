@@ -4,6 +4,64 @@ const games = {
   beat: () => import("./nightShift.js")
 };
 
+function entrance(player, id, signal) {
+  const curtain = document.createElement("div");
+  curtain.className = "game-entrance";
+  curtain.setAttribute("aria-hidden", "true");
+  const count = { romance: 2, jump: 14, beat: 4 }[id];
+  const animations = [];
+  function animate(node, frames, duration, delay = 0) {
+    const animation = node.animate(frames, { duration, delay, fill: "both", easing: "cubic-bezier(.55,.05,.25,1)" });
+    animations.push(animation);
+    return animation;
+  }
+  const strips = Array.from({ length: count }, (_, index) => {
+    const strip = document.createElement("i");
+    curtain.append(strip);
+    return strip;
+  });
+  const seal = document.createElement("b");
+  if (id === "beat") {
+    strips.forEach((strip, index) => { strip.textContent = "DFJK"[index]; });
+  } else {
+    seal.textContent = id === "romance" ? "✉" : "✦";
+    curtain.append(seal);
+  }
+  const clear = () => {
+    animations.forEach(animation => animation.cancel());
+    curtain.remove();
+    delete player.dataset.entering;
+    player.querySelector(".festival-mount").inert = false;
+  };
+  signal.addEventListener("abort", clear, { once: true });
+  player.dataset.entering = "closing";
+  player.querySelector(".festival-mount").inert = true;
+  player.append(curtain);
+  function sweep(opening) {
+    strips.forEach((strip, index) => {
+      const distance = (index % 2 ? 1 : -1) * 105;
+      const offset = id === "beat" ? (opening ? -105 : 105) : distance;
+      const outside = id === "jump" ? "translateX(" + distance + "%)" : "translateY(" + offset + "%)";
+      const frames = [{transform:outside},{transform:"none"}];
+      const delay = id === "jump" ? Math.abs(index - 6.5) * 27 : index * (id === "beat" ? 66 : 0);
+      animate(strip, opening ? frames.reverse() : frames, id === "jump" ? 310 : 425, delay);
+    });
+    if (id !== "beat") {
+      const frames = [{opacity:0, transform:"scale(.25) rotate(-20deg)"},{opacity:1, transform:"scale(1)"}];
+      animate(seal, opening ? frames.reverse() : frames, 250, opening ? 0 : 215);
+    }
+    return Promise.allSettled(animations.map(animation => animation.finished));
+  }
+  const closed = sweep(false);
+  return { closed, async reveal() {
+    if (signal.aborted) return;
+    player.dataset.entering = "opening";
+    await sweep(true);
+    signal.removeEventListener("abort", clear);
+    if (!signal.aborted) clear();
+  }};
+}
+
 export function bindGamesPage(page) {
   window.__yuimiKisaraInnerCleanup?.();
   const lifecycle = new AbortController();
@@ -93,13 +151,21 @@ export function bindGamesPage(page) {
       mount.addEventListener("kisara:photo-clear", () => record(id, 1), { signal: current });
       return;
     }
+    const transition = reduced.matches ? null : entrance(player, id, current);
     try {
       const game = await games[id]();
+      await transition?.closed;
       if (!current.aborted) game.start(mount, current, result => record(id, result), progress[id]);
     } catch (error) {
       if (current.aborted) return;
       console.error(error);
       mount.textContent = "加载失败，请返回活动重试。";
+    } finally {
+      if (transition) {
+        await transition.closed;
+        await transition.reveal();
+        if (!current.aborted) mount.querySelector(".novel-text, .run-result button:not(:disabled), .beat-track .action")?.focus();
+      }
     }
   }
   choices.forEach((choice, index) => {
