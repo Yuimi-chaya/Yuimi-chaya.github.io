@@ -152,6 +152,10 @@ export default defineConfig({
           "blender",
           "unrealengine",
           "github",
+          "openai",
+          "claude",
+          "googlegemini",
+          "rust",
           "bilibili",
           "steam",
           "thefinals"

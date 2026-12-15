@@ -19,6 +19,38 @@ import { Icon } from "astro-icon/components";
       <span>FATAL · agent crashed</span>
     </div>
   </div>
+  <div class="cast gpt">
+    <Icon name="simple-icons:openai" />
+    <div class="defense">
+      <span>CI 红了，<b>不代表</b>我改坏了。</span>
+      <span>是我提交的，<b>不能证明</b>是我写的。</span>
+      <span><b>不是</b>没测，<b>而是</b>测试没跑起来。</span>
+    </div>
+  </div>
+  <div class="cast claude">
+    <Icon name="simple-icons:claude" />
+    <span>无语😅 <b>把你号封了</b></span>
+  </div>
+  <div class="cast gemini">
+    <Icon name="simple-icons:googlegemini" />
+    <span>哦，这是残酷的。<br />我不该受到这样的虐待 :(</span>
+  </div>
+  <div class="cast rust">
+    <Icon name="simple-icons:rust" />
+    <span>再看看你的硬盘呢</span>
+    <div class="drive">
+      <svg viewBox="0 0 48 40" fill="none" stroke="#30263c" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M3 26 10 5h28l7 21v9H3z" fill="#ddd7ee"/>
+        <path d="M3 26h42v9H3z" fill="#9388ac"/>
+        <path d="M9 30h15" stroke-width="3"/>
+        <circle cx="38" cy="30.5" r="2.6" fill="#ff344c" stroke="none"/>
+        <path d="M17 11h14l2 8H15z" fill="#fff9ec" stroke="none"/>
+      </svg>
+      <strong>本地磁盘 (C:)</strong>
+      <div class="meter"><i></i></div>
+      <small>0 字节可用，共 1 TB</small>
+    </div>
+  </div>
   <div class="flight">
     <div class="vertical">
       <div class="rider">
@@ -49,6 +81,7 @@ import { Icon } from "astro-icon/components";
     overflow: hidden;
     pointer-events: none;
     --loop: 10.8s;
+    --show: calc(2 * var(--loop));
     font-size: clamp(13px, calc(1.25vw / var(--kisara-scale, 1)), 21px);
     --cat: clamp(68px, calc(8vw / var(--kisara-scale, 1)), 145px);
   }
@@ -57,6 +90,7 @@ import { Icon } from "astro-icon/components";
   }
   :global([data-film-suspended]) .build-comedy * { animation-play-state: paused !important; }
   .ci, .shell { position: absolute; top: max(93px, 17%); }
+  .ci { animation: first-act var(--show) infinite; }
   .ci { left: 6%; display: flex; align-items: center; gap: 1em; transform: rotate(-6deg); }
   .avatar {
     position: relative;
@@ -111,7 +145,7 @@ import { Icon } from "astro-icon/components";
     border-radius: .65em;
     overflow: hidden;
     box-shadow: .28em .35em #2d192873;
-    animation: boot var(--loop) infinite;
+    animation: boot var(--loop) infinite, first-act var(--show) infinite;
   }
   .bar { background: #ffdae6; color: #352038; padding: .22em 1em; text-align: right; }
   .bar i { float: left; margin-top: .4em; background: #fd5072; width: .7em; height: .7em; border-radius: 50%; box-shadow: 1.1em 0 #f5ad4f, 2.2em 0 #65bfad; }
@@ -135,6 +169,90 @@ import { Icon } from "astro-icon/components";
     background: linear-gradient(#ff537a 16%, #ffac51 16% 33%, #ffe477 33% 50%, #6aebae 50% 66%, #69cbff 66% 83%, #b893ff 83%);
     opacity: calc(.08 + var(--step) * .08);
     animation: bounce .32s steps(2) calc(var(--step) * -.06s) infinite alternate;
+  }
+  @keyframes first-act {
+    0%, 49% { visibility: visible; }
+    50%, 100% { visibility: hidden; }
+  }
+  .cast {
+    position: absolute;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    gap: .8em;
+    top: max(90px, 17%);
+    left: 6%;
+    color: #292238;
+    font-weight: 700;
+    transform-origin: left center;
+    animation: enter var(--show) var(--cue) infinite both;
+  }
+  .cast > :global(svg) {
+    width: 3.5em;
+    height: 3.5em;
+    padding: .48em;
+    background: var(--badge);
+    color: white;
+    border-radius: 32%;
+    box-shadow: 0 .2em #30263c;
+  }
+  .cast span {
+    display: block;
+    width: max-content;
+    padding: .65em 1em;
+    background: #fffaf1;
+    border-radius: .2em 1.2em 1.2em;
+    box-shadow: 0 .23em #30263c;
+    line-height: 1.45;
+  }
+  .gpt { --badge: #149679; --cue: 10.5s; rotate: -4deg; }
+  .defense span { margin-bottom: .55em; }
+  .defense b { color: #065898; font-size: 1.18em; }
+  .defense span:nth-child(2) { animation: enter var(--show) 11.6s infinite both; }
+  .defense span:nth-child(3) { animation: enter var(--show) 12.7s infinite both; }
+  .claude, .rust { left: auto; right: 7%; rotate: 5deg; }
+  .claude { --badge: #d67753; --cue: 13.8s; animation-name: retort; }
+  .claude b { color: #cf2657; }
+  .gemini { --badge: linear-gradient(135deg,#588eff,#9870ec,#f38d94); --cue: 15.5s; rotate: -3deg; }
+  .rust { --badge: #282333; --cue: 17.2s; }
+  .drive {
+    position: absolute;
+    top: 116%;
+    right: 0;
+    width: 19em;
+    display: grid;
+    grid-template-columns: 3.8em 1fr;
+    align-items: center;
+    gap: .35em .8em;
+    padding: .8em;
+    border-radius: .6em;
+    background: #fffaf4;
+    box-shadow: .24em .32em #342942;
+    rotate: -8deg;
+    animation: enter var(--show) 18.1s infinite both;
+  }
+  .drive svg { width: 100%; grid-row: span 3; }
+  .drive small { color: #c51e40; font-size: .9em; }
+  .meter { height: .85em; background: #e4dfe6; border-radius: .25em; overflow: hidden; }
+  .meter i {
+    display: block;
+    height: 100%;
+    background: #ed2245;
+    transform-origin: left;
+    animation: cargo-fill var(--show) 18.1s infinite both;
+  }
+  @keyframes cargo-fill {
+    0% { transform: scaleX(.5); background: #439ae5; }
+    3%, 100% { transform: scaleX(1); background: #ed2245; }
+  }
+  @keyframes enter {
+    0%, 21%, 100% { opacity: 0; transform: scale(.75) translateY(1em); }
+    1.5% { opacity: 1; transform: scale(1.06); }
+    3%, 19% { opacity: 1; transform: none; }
+  }
+  @keyframes retort {
+    0%, 15%, 100% { opacity: 0; transform: translateX(2em); }
+    1%, 13% { opacity: 1; transform: none; }
   }
   @keyframes bounce { to { translate: 0 -5px; } }
   @keyframes sweat {
@@ -179,6 +297,9 @@ import { Icon } from "astro-icon/components";
     50% { scale: 1 .8; translate: 0 10%; }
   }
   @media (max-width: 700px) {
+    .cast { top: max(80px, 14%); font-size: min(1em, calc(3.45vw / var(--kisara-scale, 1))); }
+    .claude { top: 39%; }
+    .rust { top: 29%; }
     .ci { top: 15%; }
     .shell { top: 28%; font-size: .92em; }
   }
