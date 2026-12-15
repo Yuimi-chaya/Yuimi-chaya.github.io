@@ -2694,61 +2694,151 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
   container-type: inline-size;
   isolation: isolate;
   opacity: 0;
+  overflow: clip;
+  flex-direction: column;
 }
-.kisara-me-shared-saves svg {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  width: 100%;
-  overflow: visible;
-  mask-image: linear-gradient(90deg, transparent, black 6% 94%, transparent);
+.kisara-me-shared-saves::before {
+  content: "\200b";
+  padding-top: 17.67%;
+  font: 3.55cqi/1.4 Georgia, serif;
+  flex-shrink: 0;
+}
+.kisara-me-shared-saves::after {
+  content: "\200b";
+  font: .68rem/1.2 monospace;
+  padding-block: 4px 6px;
+  flex-shrink: 0;
 }
 [data-scene-position="active"] .kisara-me-shared-saves { opacity: 1; }
 .kisara-me-shared-saves button {
-  flex: 1;
-  min-width: 0;
-  color: #fff1e6;
-  background: none;
-  padding: 17.67% 0 6px;
-  border: none;
+  position: absolute;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  height: 48%;
   cursor: pointer;
-  text-align: center;
-  font: 600 3.55cqi/1.4 Georgia, serif;
+  color: var(--ink);
+  font: 800 5.1cqi/1 "Microsoft YaHei", sans-serif;
+  text-shadow: 0 2px 8px #100e20;
   white-space: nowrap;
+  isolation: isolate;
+  outline-offset: -2px;
 }
-.kisara-me-shared-saves small {
-  display: block;
-  margin-top: 4px;
-  font: 500 .68rem/1.2 monospace;
-  color: #d0c3cc;
+.kisara-me-shared-saves button::before {
+  content: "";
+  position: absolute;
+  inset: -30% -12%;
+  z-index: -1;
+  background: radial-gradient(ellipse, var(--ink), transparent 68%);
+  opacity: 0;
 }
-.kisara-me-shared-saves button:nth-of-type(1) { --light: #b5dfff; }
-.kisara-me-shared-saves button:nth-of-type(2) { --light: #ff99a6; }
-.kisara-me-shared-saves button:nth-of-type(3) { --light: #ffc798; }
-.kisara-me-shared-saves button:nth-of-type(4) { --light: #fff0ad; }
-.kisara-me-shared-saves button:is(:hover,:focus-visible,[aria-pressed="true"]) {
-  color: var(--light);
-  text-shadow: 0 0 14px var(--light);
+.kisara-me-shared-saves button:is(:hover,:focus-visible,[aria-pressed="true"])::before { opacity: .24; }
+.kisara-me-shared-saves button:is(:hover,:focus-visible,[aria-pressed="true"]) { color: #fff9eb; }
+.kisara-me-shared-saves strong { position: relative; font-weight: inherit; }
+[data-game="cyberpunk-2077"] {
+  --ink: #ffe082;
+  left: 0;
+  top: 0;
+  width: 40%;
 }
-.save-beams { opacity: 0; }
-.kisara-me-shared-saves:has(button:first-of-type[aria-pressed="true"]) .save-windows { stroke: #fff6b8; }
-.kisara-me-shared-saves:has(button:nth-of-type(2)[aria-pressed="true"]) .save-beams { opacity: .48; }
-.kisara-me-shared-saves:has(button:nth-of-type(3)[aria-pressed="true"]) .save-orb { fill: #ff8476; }
-.kisara-me-shared-saves:has(button:last-of-type[aria-pressed="true"]) .save-water { stroke: white; stroke-width: 3; }
+[data-game="cyberpunk-2077"] strong {
+  transform: skew(-12deg) rotate(-4deg);
+  font-weight: 700;
+  letter-spacing: .015em;
+  text-shadow: 1px 1px #468a9f, 0 3px 6px #171323;
+}
+[data-game="cyberpunk-2077"] em {
+  font: 800 .78em/1 Consolas, monospace;
+  letter-spacing: -.04em;
+}
+[data-game="cyberpunk-2077"] strong::after {
+  content: "";
+  position: absolute;
+  inset: 102% -4% auto 17%;
+  height: .18em;
+  background: var(--ink);
+  clip-path: polygon(0 0, 44% 0, 49% 60%, 100% 80%, 47% 100%, 43% 33%);
+}
+[data-game="the-finals"] {
+  --ink: #ff8384;
+  top: 4%;
+  left: 49%;
+  width: 36%;
+}
+[data-game="the-finals"] strong {
+  transform: skew(-12deg);
+  color: #fff0e5;
+  -webkit-text-stroke: .045em;
+  letter-spacing: .05em;
+}
+[data-game="the-finals"] strong::before {
+  content: "";
+  position: absolute;
+  inset: 0 105% 0 -35%;
+  background: var(--ink);
+  clip-path: polygon(0 100%, 31% 0, 56% 0, 25% 100%, 42% 100%, 72% 0, 100% 0, 100% 100%);
+}
+[data-game="kovaaks"] {
+  --ink: #ffc3a1;
+  left: 14%;
+  top: 50%;
+  width: 35%;
+}
+[data-game="kovaaks"] strong { font: italic 700 1.1em Georgia, serif; }
+[data-game="kovaaks"] svg { width: 96%; position: absolute; opacity: .75; z-index: -1; }
+[data-game="aimlabs"] {
+  --ink: #a9ecee;
+  left: 60%;
+  top: 52%;
+  width: 36%;
+}
+[data-game="aimlabs"] strong { font: 500 .78em/1.1 Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+[data-game="aimlabs"] strong::before,
+[data-game="aimlabs"] strong::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 107%;
+  height: 1em;
+  width: 1em;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+}
+[data-game="aimlabs"] strong::after { transform: scale(.5); background: var(--ink); }
+.kisara-save-ending {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  pointer-events: none;
+  padding-inline: 7%;
+  white-space: pre-line;
+  color: #ffe4ba;
+  font: italic 600 5cqi/1.7 Georgia, "KaiTi", serif;
+  text-shadow: 0 0 16px #ffbf72;
+}
+.kisara-save-ending:not(:empty) { pointer-events: auto; cursor: pointer; }
+.kisara-me-shared-saves:has(.kisara-save-ending:not(:empty)) button { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
   [data-scene-position="active"] .kisara-me-shared-saves { animation: save-dawn .9s .38s both; }
-  [data-scene-position="active"] .save-sun { animation: save-rise 1.5s .4s both; }
-  .kisara-me-shared-saves:has(button:first-of-type[aria-pressed="true"]) .save-windows { animation: save-neon .55s; }
-  .save-beams { transition: opacity .35s; }
-  .kisara-me-shared-saves:has(button:nth-of-type(3)[aria-pressed="true"]) .save-orb { animation: save-arc 1.15s ease-in-out; }
-  .kisara-me-shared-saves:has(button:last-of-type[aria-pressed="true"]) .save-water { animation: save-glint 1s; transform-origin: 517px 92px; }
-  .kisara-me-shared-saves button { transition: color .25s, text-shadow .25s; }
+  .kisara-me-shared-saves button { transition: color .3s, opacity .4s; }
+  .kisara-me-shared-saves button::before { transition: opacity .4s; }
+  .kisara-me-shared-saves button:is(:hover,:focus-visible,[aria-pressed="true"])::before { animation: save-ray .85s ease-out; }
+  [data-game="cyberpunk-2077"]:is(:hover,:focus-visible,[aria-pressed="true"]) strong { animation: save-glitch .45s steps(2); }
+  [data-game="the-finals"]:is(:hover,:focus-visible,[aria-pressed="true"]) strong::before { animation: save-cut .52s; }
+  [data-game="kovaaks"]:is(:hover,:focus-visible,[aria-pressed="true"]) circle { animation: save-trace .85s; }
+  [data-game="aimlabs"]:is(:hover,:focus-visible,[aria-pressed="true"]) strong::before { animation: save-ripple .9s; }
+  .kisara-save-ending:not(:empty) { animation: save-afterglow 4.2s both; }
 }
-@keyframes save-neon { 15%, 45% { opacity: .2; } 30%, 60% { opacity: 1; } }
-@keyframes save-arc { 25% { transform: translate(56px, 13px); } 50% { transform: none; } 75% { transform: translate(-50px, 31px); } }
-@keyframes save-glint { 0%, 60% { transform: scaleX(.4); } 30% { transform: scaleX(1.25); } }
 @keyframes save-dawn { from { opacity: 0; transform: translateY(12px); } }
-@keyframes save-rise { from { transform: translateY(29px); opacity: 0; } }
+@keyframes save-ray { from { translate: 40%; opacity: 0; } 48% { opacity: .45; } }
+@keyframes save-glitch { 25%, 60% { text-shadow: -3px 1px #63d7ed, 4px -1px #ff669a; translate: 2px; } 42% { translate: -2px; } }
+@keyframes save-cut { from { translate: 95%; opacity: 0; } 55% { translate: -20%; } }
+@keyframes save-trace { from { translate: -126px 27px; } 40% { translate: -81px 26px; } 70% { translate: -39px 14px; } }
+@keyframes save-ripple { from { transform: scale(.5); } 85% { transform: scale(2); opacity: 0; } }
+@keyframes save-afterglow { 0%, 100% { opacity: 0; } 22%, 83% { opacity: 1; } 0% { translate: 0 6px; } }
 
 .kisara-me-sunrise-flare {
   position: absolute;
@@ -3347,8 +3437,8 @@ body[data-kisara-page="about"]:has(.kisara-me:is(
   .is-sunrise header { position: relative; top: auto; left: auto; width: 100%; }
   .kisara-me-memory-copy.is-sunrise { padding: 0 20px 122px; gap: 4px; }
   .is-sunrise .kisara-me-shared-saves { width: 100%; }
-  .is-sunrise .kisara-me-shared-saves button { font-size: min(calc(3.1vw / var(--kisara-scale, 1)), 1rem); }
-  .is-sunrise .kisara-me-shared-saves small { font-size: min(calc(2.2vw / var(--kisara-scale, 1)), .63rem); }
+  .is-sunrise .kisara-me-shared-saves::before { font-size: min(calc(3.1vw / var(--kisara-scale, 1)), 1rem); }
+  .is-sunrise .kisara-me-shared-saves::after { font-size: min(calc(2.2vw / var(--kisara-scale, 1)), .63rem); }
 
   .kisara-me-rewritten-signals { width: calc(100% - 32px); margin-bottom: 32px; }
   .kisara-me-memory-copy > .kisara-me-rewritten-signals { transform: translate3d(0, 18px, 0) rotate(-2.6deg); }

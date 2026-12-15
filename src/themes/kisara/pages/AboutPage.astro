@@ -276,42 +276,20 @@ const railScenes = scenes.slice(0, -1);
             <p aria-live="polite" data-save-note>从夜之城开到天亮。选一段风景，读一条存档。</p>
           </header>
           <div class="kisara-me-shared-saves" role="group" aria-label="游戏存档">
-            <svg viewBox="0 0 600 106" aria-hidden="true">
-              <defs>
-                <linearGradient id="save-horizon">
-                  <stop stop-color="#818bff"/><stop offset=".34" stop-color="#ff8297"/>
-                  <stop offset=".8" stop-color="#ffbf78"/><stop offset="1" stop-color="#fff0ba"/>
-                </linearGradient>
-                <linearGradient id="save-haze" x2="0" y2="1">
-                  <stop stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white"/>
-                </linearGradient>
-                <mask id="save-sky"><rect width="600" height="94" fill="url(#save-haze)"/></mask>
-              </defs>
-              <rect width="600" height="94" fill="url(#save-horizon)" mask="url(#save-sky)"/>
-              <path fill="#ffe5ff" d="M31 27h2v2h-2zm89-17h2v2h-2zm68 25h2v2h-2zm108-17h2v2h-2zm-151 5 1 5 5 1-5 1-1 5-1-5-5-1 5-1Z"/>
-              <circle class="save-sun" cx="517" cy="66" r="29" fill="#fff5c7"/>
-              <path fill="#492f52" opacity=".52" d="M0 64h26V47h14v20h68V45h11v12h16v15h35V60h24v20h71l48-15 21 3 27-13 22 11 40-17 32 18 23-3 32 16 60-26 30 9v32H0Z"/>
-              <path fill="#181426" d="M0 99V81h12V60h13v16h13V39h6V25h2v14h6v32h9V29h5V17h3V4h2v13h4v12h5v46h7V52h14v33h13V66h15v12h19v9h18l9-10h90l16 11 33-5 21-10 23 7 43-15 26 12 24-3 43 15h39l34-14 33-4v28Z"/>
-              <path class="save-windows" stroke="#fea1d2" stroke-width="3" stroke-dasharray="2 4" d="M43 44v21m5-21v12m18-21v27m8-22v32m18-14v17m5-17v10m22 3v9"/>
-              <path stroke="#90eaff" stroke-width="2" d="M60 32h21M60 36h21M38 70h14m36 4h14"/>
-              <g stroke="#ffd1ac" fill="none">
-                <path class="save-beams" stroke="none" fill="#fff6cd" d="M164 44l60-40 20 9-63 28zm114 0L218 4l-20 9 63 28z"/>
-                <path d="M179 66l-7-23m91 23 7-23M163 46l18-6m80 0 18 6" stroke-width="3"/>
-                <path fill="#381b36" d="M165 59q56 16 112 0l-12 22q-44 9-88 0Z"/>
-                <path stroke-dasharray="4 3" stroke-width="4" d="M172 67q49 13 98 0"/>
-              </g>
-              <g fill="none" stroke="#ffe6cf" stroke-width="2">
-                <path stroke-dasharray="2 5" d="M324 54Q378 -11 430 36"/>
-                <circle cx="324" cy="54" r="5"/><circle cx="430" cy="36" r="6"/>
-                <circle class="save-orb" cx="374" cy="23" r="7" fill="#fff0d9"/>
-                <path class="save-water" d="M489 92h59m-47 5h32m-21 5h10"/>
-              </g>
-            </svg>
             {favoriteGames.map((game) => (
-              <button type="button" aria-pressed="false" data-save={gameMemories[game.key]}>
-                <strong>{game.title}</strong><small>{game.subtitle}</small>
+              <button type="button" aria-pressed="false" data-game={game.key} data-save={gameMemories[game.key]}>
+                <strong>
+                  {game.key === "cyberpunk-2077" ? <>{game.title.split(" ")[0]} <em>2077</em></> : game.title}
+                </strong>
+                {game.key === "kovaaks" && (
+                  <svg aria-hidden="true" viewBox="0 0 136 38">
+                    <path d="M4 32 Q42 40 130 5" fill="none" stroke="currentColor" />
+                    <circle cx="130" cy="5" r="3" fill="currentColor" />
+                  </svg>
+                )}
               </button>
             ))}
+            <span class="kisara-save-ending" role="status"></span>
           </div>
         </div>
       </article>
@@ -462,10 +440,27 @@ const railScenes = scenes.slice(0, -1);
       const reduceMotion = motionPreference.matches;
       const saves = root.querySelectorAll("[data-save]");
       const note = root.querySelector("[data-save-note]");
+      const ending = root.querySelector(".kisara-save-ending");
+      const played = new Set();
+      let endingTimer;
+      const closeEnding = () => {
+        clearTimeout(endingTimer);
+        ending.textContent = "";
+      };
+      signal.addEventListener("abort", closeEnding, { once: true });
+      ending.parentElement.addEventListener("focusin", closeEnding, { signal });
+      ending.addEventListener("click", closeEnding, { signal });
       saves.forEach((save) => save.addEventListener("click", () => {
+        closeEnding();
         saves.forEach((item) => item.setAttribute("aria-pressed", String(item === save)));
         note.textContent = save.dataset.save;
         if (!motionPreference.matches) note.animate([{ opacity: 0, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }], 320);
+        played.add(save);
+        if (played.size === saves.length) {
+          played.clear();
+          ending.textContent = "再打一把。\n然后，天就亮了。";
+          endingTimer = setTimeout(closeEnding, 4200);
+        }
       }, { signal }));
       const visitedMemoryScenes = new Set();
       const foundSelfVisitedScenes = new Set([0]);
@@ -610,6 +605,7 @@ const railScenes = scenes.slice(0, -1);
         const boundedIndex = Math.max(0, Math.min(scenes.length - 1, nextIndex));
         if (boundedIndex === activeIndex && !instant) return false;
 
+        closeEnding();
         root.scrollTop = 0;
         const previousIndex = activeIndex;
         activeIndex = boundedIndex;
