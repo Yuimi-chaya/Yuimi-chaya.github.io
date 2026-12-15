@@ -4,10 +4,11 @@ import KisaraGameClueScene from "../components/KisaraGameClueScene.astro";
 import gamesStylesheet from "../styles/games.css?url";
 import gameInvestigationStylesheet from "../styles/game-investigation.css?url";
 import festivalPlay from "../styles/festivalPlay.css?url";
+import { lineup } from "../lib/liveCharts.js";
 const events = [
   { id: "romance", name: "心动编译中", art: "gal/garden", type: "恋爱冒险", mark: "LOVE.EXE", intro: "零点前只能保留一个分支。三位 AI 少女，四杯冰咖啡，和一封被误提交到公开仓库的情书。今晚，你要和谁一起值班？", goal: "收集结局", total: 7, action: "进入剧情" },
   { id: "jump", name: "许愿式编程", art: "catrun", type: "平台解谜", mark: "CAT / RUN", intro: "你变成了一只打工猫。顶开许愿方块，越过封号地刺，带着最后一份代码逃离测试服。听说有人从屏幕外面通了关。", goal: "通过关卡", total: 3, action: "开始冒险" },
-  { id: "beat", name: "凌晨两点的 CI", art: "uptime", type: "节奏挑战", mark: "NIGHT SHIFT", intro: "提交队列失控了。在音符落到判定线时敲击对应按键，别让错误日志淹没整个工作室。", goal: "最高同步率", total: 100, action: "接管终端" },
+  { id: "beat", name: "贝隆夜奏", art: "bayron-live", type: "节奏挑战", mark: "BAYRON LIVE", intro: "日落前的最后一场巡演。跟着木更、绫乃、修和莎朗，用四种手势接住冬川的旋律。", goal: "最高同步率", total: 100, action: "选择曲目" },
   { id: "photo", name: "合照之外", art: "picture", type: "影像调查", mark: "ARCHIVE 0317", intro: "冲洗出来的合照多了一个人。举起相机，寻找贴回去的痕迹，也许还能听见那天没说出口的话。", goal: "隐藏曲目", total: 1, action: "调取底片" }
 ];
 const glyphs = [
@@ -60,7 +61,7 @@ const glyphs = [
           ) : (
             <img class="festival-art" src={`/themes/kisara/assets/${art}.webp`} alt="" fetchpriority="low"/>
           )}
-          {id === "beat" && <div class="spectrum" aria-hidden="true">{Array.from({length:36},(_,index)=><i style={`animation-delay:-${index*1.37}s`}></i>)}</div>}
+          {id === "beat" && <div class="live-cast" aria-hidden="true">{lineup.map(([id],i)=><img src={`/themes/kisara/assets/chibi/${id}.webp`} alt="" style={`animation-delay:-${i*.12}s`}/>)}</div>}
           {id === "jump" && <div class="wish-trail" aria-hidden="true">✦　·　✧</div>}
           <div class="festival-sparks" aria-hidden="true">
             {Array.from({length: 19}, (_, step) => <i style={`left:${step*47%95}%;top:${step*37%91+7}%;animation-delay:-${step*.68}s`}></i>)}

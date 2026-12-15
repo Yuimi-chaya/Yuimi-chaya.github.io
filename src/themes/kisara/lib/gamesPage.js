@@ -164,7 +164,7 @@ export function bindGamesPage(page) {
       if (transition) {
         await transition.closed;
         await transition.reveal();
-        if (!current.aborted) mount.querySelector(".novel-text, .run-result button:not(:disabled), .beat-track .action")?.focus();
+        if (!current.aborted) mount.querySelector(".novel-text, .run-result button:not(:disabled), .setlist button")?.focus();
       }
     }
   }
