@@ -22,15 +22,15 @@ test("Blog uses stable hit geometry, guarded replay and deferred archive covers"
   assert.doesNotMatch(page, /loading=\{index === 0/);
 });
 
-test("The Game switches two scenes directly without a scrolling bridge", () => {
+test("Game launches from one event list without a scrolling bridge", () => {
   const page = read("src/themes/kisara/pages/GamesPage.astro");
   assert.match(page, /<KisaraGameClueScene \/>/);
   assert.doesNotMatch(page, /kisara-game-scene-bridge|scene\.offsetTop/);
   const runtime = read("src/themes/kisara/lib/gamesPage.js");
-  assert.match(runtime, /scene\.inert = position !== target/);
-  assert.doesNotMatch(runtime, /addEventListener\("wheel"|velocity|smoothScroll/);
-  assert.match(page, /data-game-scene-jump="0"/);
-  assert.match(page, /data-game-scene-jump="1"/);
+  assert.match(runtime, /player\.showModal/);
+  assert.doesNotMatch(runtime, /addEventListener\("wheel"|smoothScroll/);
+  assert.doesNotMatch(page, /data-game-scene-jump/);
+  assert.match(page, /data-start=/);
 });
 
 test("Page runtime loading ignores detached routes and leaves a readable fallback on failure", () => {

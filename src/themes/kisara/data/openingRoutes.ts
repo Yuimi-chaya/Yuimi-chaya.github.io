@@ -29,7 +29,7 @@ export const routeBranches = [
     id: "games", label: "GAME", href: getThemePath("kisara", "/games/"), detail: "互动游乐场",
     routes: [
       { id: "game-investigation", kind: "feature", label: "异常影像", href: `${getThemePath("kisara", "/games/")}#kisara-game-investigation-title`, icon: "tabler:user-scan" },
-      { id: "game-arcade", kind: "feature", label: "夜间街机", href: `${getThemePath("kisara", "/games/")}#kisara-arcade-title`, icon: "tabler:device-gamepad-2" },
+      { id: "game-festival", kind: "feature", label: "深夜游戏祭", href: getThemePath("kisara", "/games/"), icon: "tabler:device-gamepad-2" },
     ],
   },
   {

@@ -115,10 +115,10 @@ test("The enhanced scenes own a finite viewport and complete content is fitted r
   assert.equal(viewport?.get("width"), "auto", "inset must not be combined with width:100%, which offsets the scene");
   assert.match(viewport?.get("inset") ?? "", /--game-content-top.*--game-content-bottom/);
   assert.match(rules.get(".kisara-games[data-scene-ready] [data-game-fit]")?.get("transform") ?? "", /scale\(var\(--game-fit-scale, 1\)\)/);
-  assert.equal(rules.get(".kisara-arcade-machine")?.get("min-width"), "0");
+  assert.equal(rules.get(".festival-player")?.get("height"), "100%");
   const page = read("src/themes/kisara/pages/GamesPage.astro");
   const clue = read("src/themes/kisara/components/KisaraGameClueScene.astro");
-  assert.match(page, /data-game-machine data-game-fit/);
+  assert.match(page, /class="festival-mount"/);
   assert.doesNotMatch(clue, /data-game-fit/);
   assert.match(clue, /class="kisara-game-camera-slot"/);
   const investigation = read("src/themes/kisara/styles/game-investigation.css");
@@ -127,8 +127,8 @@ test("The enhanced scenes own a finite viewport and complete content is fitted r
   assert.match(investigation, /height: min\(100%, calc\(100cqw \/ 1\.63\)\)/);
   assert.match(investigation, /grid-template-rows: minmax\(0, 1fr\);/);
   const runtime = read("src/themes/kisara/lib/gamesPage.js");
-  assert.match(runtime, /viewport\.update\(\)/);
-  assert.match(runtime, /viewport\.cleanup\(\)/);
+  assert.match(runtime, /player\.showModal\(\)/);
+  assert.match(runtime, /mount\.replaceChildren\(\)/);
 });
 
 test("Investigation groups its title and command with the brief, without an empty camera column", () => {
@@ -166,7 +166,7 @@ test("Investigation groups its title and command with the brief, without an empt
   }
 });
 
-test("Games navigation is transparent and the joystick ball belongs to its shaft", () => {
+test("Games navigation stays transparent over full bleed art", () => {
   const css = postcss.parse(read("src/themes/kisara/styles/games.css"));
   const rules = new Map<string, Map<string, string>>();
   css.walkRules(rule => {
@@ -179,10 +179,6 @@ test("Games navigation is transparent and the joystick ball belongs to its shaft
   for (const [property, expected] of [["background", "transparent"], ["border-bottom-color", "transparent"], ["box-shadow", "none"], ["backdrop-filter", "none"]]) {
     assert.equal(header?.get(property), expected);
   }
-  assert.ok(rules.has('body[data-kisara-page="games"]:has(.kisara-games[data-active-scene="1"])'));
-  const page = read("src/themes/kisara/pages/GamesPage.astro");
-  assert.match(page, /class="kisara-arcade-joystick"[^>]*><span><\/span><i><b><\/b><\/i><\/div>/);
-  assert.equal(rules.get(".kisara-arcade-joystick i")?.get("transform-origin"), "50% 100%");
-  assert.equal(rules.get(".kisara-arcade-joystick i > b")?.get("left"), "50%");
-  assert.equal(rules.get(".kisara-arcade-joystick::after")?.get("z-index"), "3");
+  assert.equal(rules.get(".festival-art")?.get("object-fit"), "cover");
+  assert.equal(rules.get(".festival-player")?.get("position"), "fixed");
 });

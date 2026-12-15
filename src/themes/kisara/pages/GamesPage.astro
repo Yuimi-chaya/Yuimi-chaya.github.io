@@ -3,120 +3,87 @@ import KisaraLayout from "../layouts/KisaraLayout.astro";
 import KisaraGameClueScene from "../components/KisaraGameClueScene.astro";
 import gamesStylesheet from "../styles/games.css?url";
 import gameInvestigationStylesheet from "../styles/game-investigation.css?url";
-import { Icon } from "astro-icon/components";
-import { gamePicks } from "@/core/data/games";
-
-const presentation = {
-  "2048": { embed: "/themes/kisara/games/2048/index.html", genre: "NUMBER PUZZLE", time: "02-10 MIN", control: "方向键", color: "#f2ca72" },
-  hextris: { embed: "https://hextris.github.io/hextris/", genre: "HEX REACTOR", time: "03-12 MIN", control: "左右方向键", color: "#83d9c7" },
-  "clumsy-bird": { embed: "https://ellisonleao.github.io/clumsy-bird/", genre: "PIXEL FLIGHT", time: "01-05 MIN", control: "点击 / 空格", color: "#eda0b4" }
-} as const;
+import festivalPlay from "../styles/festivalPlay.css?url";
+const events = [
+  { id: "romance", name: "心动编译中", art: "afterhours", type: "恋爱冒险", mark: "LOVE.EXE", intro: "零点前只能保留一个分支。三位 AI 少女，四杯冰咖啡，和一封被误提交到公开仓库的情书。今晚，你要和谁一起值班？", goal: "收集结局", total: 7, action: "进入剧情" },
+  { id: "jump", name: "许愿式编程", art: "catrun", type: "平台解谜", mark: "CAT / RUN", intro: "你变成了一只打工猫。顶开许愿方块，越过封号地刺，带着最后一份代码逃离测试服。听说有人从屏幕外面通了关。", goal: "通过关卡", total: 3, action: "开始冒险" },
+  { id: "beat", name: "凌晨两点的 CI", art: "uptime", type: "节奏挑战", mark: "NIGHT SHIFT", intro: "提交队列失控了。在音符落到判定线时敲击对应按键，别让错误日志淹没整个工作室。", goal: "最高同步率", total: 100, action: "接管终端" },
+  { id: "photo", name: "合照之外", art: "picture", type: "影像调查", mark: "ARCHIVE 0317", intro: "冲洗出来的合照多了一个人。举起相机，寻找贴回去的痕迹，也许还能听见那天没说出口的话。", goal: "隐藏曲目", total: 1, action: "调取底片" }
+];
+const glyphs = [
+  "M3 6h18v13H3z M3 6l9 8 9-8 M3 19l6-7m6 0 6 7",
+  "M3 10V3l6 4h6l6-4v12l-4 5H7l-4-5z M8 11v3m8-3v3m-5 2h2",
+  "M2 11v3m4-7v10m4-14v18m4-12v6m4-10v14m4-9v4",
+  "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5 M12 7a5 5 0 1 1 0 10a5 5 0 1 1 0-10"
+];
 ---
 
-<KisaraLayout title="Games | Kisara" description="Yuimi Lab 的小游戏收藏。" stylesheets={[gamesStylesheet, gameInvestigationStylesheet]}>
-  <div class="kisara-games" data-kisara-games data-active-scene="0" data-scene-ready="true">
-    <nav class="kisara-game-scene-nav" aria-label="游戏页面场景">
-      <a href="#kisara-game-investigation" data-game-scene-jump="0" aria-current="true"><Icon name="tabler:user-scan" aria-hidden="true" /><span>影像调查</span></a>
-      <a href="#kisara-arcade-console" data-game-scene-jump="1" aria-current="false"><Icon name="tabler:device-gamepad-2" aria-hidden="true" /><span>街机厅</span></a>
-    </nav>
-    <KisaraGameClueScene />
-    <section id="kisara-arcade-console" class="kisara-game-scene kisara-arcade" data-game-scene data-kisara-arcade data-scene-position="after" data-active-game={gamePicks[0].id} aria-labelledby="kisara-arcade-title" tabindex="-1" hidden>
-      <div class="kisara-arcade-backdrop" aria-hidden="true">
-        <img data-arcade-backdrop-src="/themes/kisara/assets/game-arcade-room.webp" alt="" width="2200" height="1238" decoding="async" />
-      </div>
-      <div class="kisara-game-viewport" data-game-viewport>
-      <div class="kisara-arcade-machine" data-game-machine data-game-fit>
-        <div class="kisara-arcade-machine-body">
-          <header class="kisara-arcade-marquee">
-            <span class="kisara-arcade-brand"><i aria-hidden="true"></i>YUIMI</span>
-            <h2 id="kisara-arcade-title">ARCADE CLUB</h2>
-            <span class="kisara-arcade-power"><i aria-hidden="true"></i>ON</span>
-          </header>
-          <div class="kisara-arcade-bezel">
-            <div class="kisara-arcade-screen" data-game-screen data-screen-state="idle">
-              <div class="kisara-arcade-screen-bar">
-                <span data-game-machine-title>SELECT GAME</span>
-                <output data-game-counter>01 / 03</output>
-                <span class="kisara-arcade-credit">FREE PLAY</span>
-              </div>
-              <div class="kisara-arcade-menu" data-game-menu>
-                <div class="kisara-arcade-select-heading"><span>PLAYER 01</span><strong>今天玩哪一台？</strong><Icon name="tabler:device-gamepad" aria-hidden="true" /></div>
-                <div class="kisara-arcade-cartridges" role="tablist" aria-label="选择游戏">
-                  {gamePicks.map((game, index) => (
-                    <button type="button" class={`kisara-arcade-cartridge is-${game.id}`} style={`--cartridge-color:${presentation[game.id].color}`}
-                      data-game-select={game.id} data-game-src={presentation[game.id].embed} data-game-external-src={game.play} data-game-name={game.name}
-                      id={`kisara-game-tab-${game.id}`} role="tab" aria-selected={index === 0 ? "true" : "false"} aria-controls={`kisara-game-${game.id}`} tabindex={index === 0 ? "0" : "-1"}>
-                      <span class="kisara-arcade-cartridge-number">{String(index + 1).padStart(2, "0")}<Icon name="tabler:arrow-right" aria-hidden="true" /></span>
-                      <span class="kisara-arcade-cartridge-art" aria-hidden="true">
-                        {game.id === "2048" ? <span class="kisara-arcade-tile-art"><i>2</i><i>4</i><i>8</i><i>16</i></span>
-                          : game.id === "hextris" ? <span class="kisara-arcade-hex-art"><i></i><b></b></span>
-                          : <span class="kisara-arcade-flight-art"><i></i><b></b><em></em></span>}
-                      </span>
-                      <strong>{game.name}</strong>
-                      <small>{presentation[game.id].genre}</small>
-                    </button>
-                  ))}
+<KisaraLayout title="Games | Kisara" description="Yuimi Lab 深夜游戏祭，恋爱冒险、平台解谜、节奏挑战与影像调查。" stylesheets={[gamesStylesheet, gameInvestigationStylesheet, festivalPlay]}>
+  <div class="kisara-games" data-kisara-games data-scene-ready="true">
+    <section class="festival" aria-label="深夜游戏祭">
+      <h1>深夜游戏祭</h1>
+      <nav class="festival-list" aria-label="活动列表">
+        <i class="festival-pointer" aria-hidden="true"></i>
+        {events.map(({id, name, art}, index) => (
+          <button type="button" data-event-id={id} aria-pressed={index === 0 ? "true" : "false"}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={glyphs[index]}/></svg>
+            <img src={`/themes/kisara/assets/${art}.webp`} alt="" />
+            <span><small>ACT　0{index + 1}</small>{name}</span>
+          </button>
+        ))}
+      </nav>
+      {events.map(({id, name, art, mark, type, intro, goal, total, action}, index) => (
+        <article class="festival-feature" data-feature={id} hidden={index !== 0}>
+          {id === "photo" ? (
+            <div class="archive-desk" aria-hidden="true">
+              <div class="archive-camera">
+                <div class="envelope"><b>0317</b><span>PRIVATE　/　未整理</span></div>
+                <div class="negatives">{[0,1,2,3].map(slot=><i style={`--frame:${slot}`}></i>)}</div>
+                <div class="print">
+                  <img src="/themes/kisara/assets/picture.webp" alt="" />
+                  <span>03.17　　约好要一起去的地方</span>
+                  <i></i>
                 </div>
-                <div class="kisara-arcade-selection">
-                  <div class="kisara-arcade-panels" aria-live="polite">
-                    {gamePicks.map((game, index) => (
-                      <article id={`kisara-game-${game.id}`} data-game-panel={game.id} role="tabpanel" aria-labelledby={`kisara-game-tab-${game.id}`} hidden={index !== 0}>
-                        <p>{game.vibe}</p>
-                        <div><span>{presentation[game.id].time}</span><span>{presentation[game.id].control}</span>
-                          <a href={game.repo} target="_blank" rel="noreferrer" aria-label={`${game.name} 源码`} title="查看源码"><Icon name="tabler:brand-github" aria-hidden="true" /></a>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                  <button class="kisara-arcade-play" type="button" data-game-launch><Icon name="tabler:player-play" aria-hidden="true" />开始游戏</button>
-                </div>
+                <div class="memo">多出来的那个人<br/>是谁？</div>
               </div>
-              <div class="kisara-arcade-session" data-game-session hidden>
-                <iframe data-game-frame title="游戏画面" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups" allow="fullscreen; gamepad" referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
-                <div class="kisara-arcade-loader" data-game-loader hidden role="status"><i aria-hidden="true"></i><span data-game-load-message>正在连接游戏…</span></div>
-              </div>
-              <footer class="kisara-arcade-screen-footer">
-                <output data-game-status aria-live="polite">READY</output>
-                <div>
-                  <button type="button" data-game-eject hidden title="返回游戏选择"><Icon name="tabler:device-gamepad-2" aria-hidden="true" />选游戏</button>
-                  <button type="button" data-game-restart hidden title="重新开始" aria-label="重新开始"><Icon name="tabler:refresh" aria-hidden="true" /></button>
-                  <a data-game-external href={gamePicks[0].play} target="_blank" rel="noreferrer" title="在新窗口打开"><Icon name="tabler:external-link" aria-hidden="true" /><span>新窗口</span></a>
-                </div>
-              </footer>
+              <div class="finder"><i></i><i></i><i></i><i></i><small>AF　+　0317</small></div>
             </div>
-            <span class="kisara-arcade-bezel-label" aria-hidden="true">YUIMI ENTERTAINMENT SYSTEM / MODEL 03</span>
-          </div>
-          <div class="kisara-arcade-control-deck" role="group" aria-label="街机控制台">
-            <div class="kisara-arcade-direction">
-              <button type="button" data-game-previous aria-label="上一个游戏" title="上一个游戏"><Icon name="tabler:chevron-left" aria-hidden="true" /></button>
-              <div class="kisara-arcade-joystick" aria-hidden="true"><span></span><i><b></b></i></div>
-              <button type="button" data-game-next aria-label="下一个游戏" title="下一个游戏"><Icon name="tabler:chevron-right" aria-hidden="true" /></button>
+          ) : (
+            <img class="festival-art" src={`/themes/kisara/assets/${art}.webp`} alt="" fetchpriority={index === 0 ? "high" : "low"}/>
+          )}
+          {id === "romance" && (
+            <div class="festival-cuts" aria-hidden="true">
+              {["GPT", "Claude", "Gemini"].map(name => <div><b>{name}</b></div>)}
             </div>
-            <div class="kisara-arcade-deck-mark" aria-hidden="true"><span>01</span><i></i><small>PLAYER</small></div>
-            <div class="kisara-arcade-action-buttons">
-              <button class="is-menu" type="button" data-game-eject title="返回游戏选择" aria-label="返回游戏选择"><Icon name="tabler:device-gamepad-2" aria-hidden="true" /></button>
-              <button class="is-play" type="button" data-game-launch title="开始所选游戏" aria-label="开始所选游戏"><Icon name="tabler:player-play" aria-hidden="true" /></button>
+          )}
+          {id === "beat" && <div class="spectrum" aria-hidden="true">{Array.from({length:36},(_,index)=><i style={`animation-delay:-${index*1.37}s`}></i>)}</div>}
+          {id === "jump" && <div class="wish-trail" aria-hidden="true">✦　·　✧</div>}
+          <div class="festival-sparks" aria-hidden="true">
+            {Array.from({length: 19}, (_, step) => <i style={`left:${step*47%95}%;top:${step*37%91+7}%;animation-delay:-${step*.68}s`}></i>)}
+          </div>
+          <div class="festival-copy">
+            <h2>{name}</h2>
+            <div class="festival-type">{mark}　✦　{type}</div>
+            <p>{intro}</p>
+            <div class="festival-progress">{goal}<output>0 / {total}</output></div>
+            <div class="festival-stamps" aria-hidden="true">
+              {Array.from({length: id === "beat" ? 4 : total}, (_, slot) => (
+                <i><svg viewBox="0 0 24 24"><path d={glyphs[index]}/></svg><small>{id === "beat" ? (slot+1)*25 : String(slot+1).padStart(2,"0")}</small></i>
+              ))}
             </div>
+            <progress max={total} value="0" aria-label={goal}></progress>
+            <button class="festival-start" type="button" data-start={id}>{action}</button>
           </div>
-          <div class="kisara-arcade-machine-base" aria-hidden="true">
-            <div class="kisara-arcade-speaker"></div>
-            <div class="kisara-arcade-coin"><i></i><span>FREE<br />PLAY</span></div>
-            <span class="kisara-arcade-serial">Y / 003</span>
-          </div>
-        </div>
-        <div class="kisara-arcade-feet" aria-hidden="true"><i></i><i></i></div>
-      </div>
-      </div>
+        </article>
+      ))}
+      <noscript>请启用 JavaScript 游玩。</noscript>
     </section>
+    <dialog class="festival-player" aria-label="游戏窗口">
+      <div class="festival-mount"></div>
+      <button type="button" class="festival-back">‹　返回活动</button>
+    </dialog>
+    <template data-photo-template><KisaraGameClueScene /></template>
   </div>
-  <noscript>
-    <style is:inline>
-      .kisara-games[data-scene-ready] { display: block; height: auto; overflow: visible; }
-      .kisara-games[data-scene-ready] > [data-game-scene] { height: calc(100svh / var(--kisara-scale, 1)); }
-      .kisara-games #kisara-arcade-console[hidden] { display: grid !important; }
-      .kisara-games .kisara-game-entry { display: none; }
-    </style>
-  </noscript>
   <script>
     document.addEventListener("astro:page-load", () => {
       const root = document.querySelector<HTMLElement>("[data-kisara-games]");
