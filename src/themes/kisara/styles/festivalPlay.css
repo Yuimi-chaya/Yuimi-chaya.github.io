@@ -1,11 +1,48 @@
 .novel, .run-world, .night-shift { position:absolute; inset:0; isolation:isolate; overflow:hidden; }
-.novel-art { position:absolute; inset:0; background:center 30% / cover url(/themes/kisara/assets/afterhours.webp); transition:transform .7s,background-position .65s; z-index:-2; }
-.novel.night .novel-art { background-image:url(/themes/kisara/assets/afterhours-night.webp); }
-.novel[data-voice="1"] .novel-art { transform:scale(1.32); transform-origin:48% 25%; }
-.novel[data-voice="2"] .novel-art { transform:scale(1.42); transform-origin:99% 30%; background-position:83% 36%; }
-.novel[data-voice="3"] .novel-art { transform:scale(1.42); transform-origin:0 30%; background-position:17% 36%; }
-.novel[data-voice="5"] .novel-art { transform:scale(1.6); transform-origin:50% bottom; background-position:center bottom; }
-.novel[data-voice="end"] .novel-art { filter:sepia(.28) brightness(.65); }
+.novel-art { position:absolute; inset:0; background:center / cover url(/themes/kisara/assets/gal/bg_near.webp), center / cover url(/themes/kisara/assets/gal/bg_far.webp); z-index:-2; }
+.novel-art::after { content:""; position:absolute; inset:0; background:center 35% / cover url(/themes/kisara/assets/gal/garden.webp); opacity:0; transition:opacity .85s; z-index:4; }
+.novel[data-voice="end"] .novel-art::after { opacity:1; }
+.actor {
+  position:absolute; top:14%; left:50%; width:min(47%,calc(85vh / var(--kisara-scale, 1)));
+  aspect-ratio:660/630; transform:translateX(-50%) translateX(var(--offset)) scale(.94);
+  transition:transform .52s cubic-bezier(.2,.7,.3,1),filter .35s,opacity .4s;
+  mask-image:linear-gradient(black 83%,transparent);
+}
+.actor[data-role="1"] { --offset:62%; }
+.actor[data-role="2"] { --offset:-62%; }
+.actor[data-role="3"] { --offset:0%; }
+.actor img { position:absolute; inset:0; width:100%; opacity:0; transition:opacity .17s; }
+.actor[data-pose="0"] img:nth-child(1),.actor[data-pose="1"] img:nth-child(2),
+.actor[data-pose="2"] img:nth-child(3),.actor[data-pose="3"] img:nth-child(4) { opacity:1; }
+.novel-art:not([data-focus="all"]) .actor { filter:brightness(.62) saturate(.76); }
+.novel-art:is([data-focus="1"]) [data-role="1"],
+.novel-art:is([data-focus="2"]) [data-role="2"],
+.novel-art:is([data-focus="3"]) [data-role="3"] {
+  transform:translateX(-50%) translateX(calc(var(--offset) * .62)) translateY(-4%) scale(1.07);
+  z-index:2; filter:none;
+}
+.novel[data-voice="1"] .novel-text b { color:#ffaf82; }
+.novel[data-voice="2"] .novel-text b { color:#deb1ff; }
+.novel[data-voice="3"] .novel-text b { color:#d2d5ff; }
+@media(orientation:portrait) {
+  .actor { top:auto; bottom:0; }
+  .actor[data-role="1"] { --offset:42%; }
+  .actor[data-role="2"] { --offset:-42%; }
+  .novel-art[data-focus] .actor { width:min(76%,calc(64vh / var(--kisara-scale, 1))); }
+  .novel-art:not([data-focus="all"]) .actor { width:min(113%,calc(69vh / var(--kisara-scale, 1))); --offset:0%; }
+  .novel-art[data-focus="all"] .actor { bottom:10%; }
+  .novel:has(.novel-options button) .actor { bottom:23%; }
+  .novel-art::after { background-size:100% auto; background-repeat:no-repeat; background-color:#21152e; }
+  .novel-art[data-focus="1"] .actor:not([data-role="1"]),
+  .novel-art[data-focus="2"] .actor:not([data-role="2"]),
+  .novel-art[data-focus="3"] .actor:not([data-role="3"]) { opacity:0; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .actor img { animation:actor-breathe 3.3s ease-in-out infinite alternate; }
+  .actor[data-role="2"] img { animation-delay:-1.6s; }
+  .actor[data-role="3"] img { animation-delay:-2.5s; }
+}
+@keyframes actor-breathe { to { translate:0 -1%; } }
 .novel::before { content:""; position:absolute; inset:0; background:linear-gradient(#0b082866,transparent 20% 47%,#0d0a29ee); z-index:-1; }
 .novel-pane { position:absolute; bottom:5%; left:10%; width:80%; max-height:80%; overflow:auto; padding:6px; }
 .novel-text { display:block; width:100%; position:relative; padding:24px 5%; text-align:left; background:linear-gradient(102deg,#100e29f7,#211735df); border-top:2px solid #f8c793 !important; border-radius:3px 28px; }
@@ -56,7 +93,7 @@
   .run-hud { align-self:end; margin-bottom:15px; }
   .run-keys { align-self:start; margin-top:22px; }
   .run-world canvas { height:auto; }
-  .novel-art { bottom:20%; }
+  .novel-art { bottom:13%; }
 }
 @media(max-height:500px) {
   .run-world { padding:6px 0; }

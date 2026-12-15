@@ -29,7 +29,7 @@ export const story = {
     [2,"完全恢复！连你删掉的三个感叹号我都找回来了。这样的才华，连标点都该进博物馆！"],
     [4,"你把「晚安」写成「碗安」了。"],
     [2,"……天塌了。我连两个字都照顾不好。请把我降级成输入法，或者一盏不太亮的台灯。"],
-    [0,"她把卫衣帽子拉到鼻尖。桌面弹出一百零三个道歉版本。"],
+    [0,"她的猫耳垂了下来。桌面弹出一百零三个道歉版本。"],
     [["把『碗安』发进两个人的聊天框","bowl"],["让她生成一份满分道歉","score"]]
   ],
   bowl: [
@@ -65,9 +65,16 @@ export const story = {
   together: [[0,"零点，四只手在同一份文件的末尾各写了一行。"],[1,"明天也来。"],[2,"记得吃饭！"],[3,"我会等。"],[4,"第四行是我的。『给今晚陪我留下的所有人。』"],[5,"喵。（第五行是一个猫爪。）"],"主分支，五位作者"]
 };
 
+const poses = {
+  opening: {3:0,4:0,5:1}, claude:{0:3,2:0}, star:{0:2,2:1}, pair:{1:1}, auto:{1:2},
+  gemini:{0:3,2:2}, bowl:{1:1}, noodles:{0:1,2:0}, score:{0:3},
+  gpt:{0:1,2:3,4:2}, wait:{1:2}, yes:{0:0}, oven:{1:3},
+  cat:{2:0,3:3,4:1}, together:{1:1,2:0,3:0}
+};
+
 export function start(root, signal, record, seen=[]) {
   root.innerHTML=`<div class="novel">
-    <div class="novel-art"></div><button class="tool">回看记录</button>
+    <div class="novel-art" aria-hidden="true"></div><button class="tool">回看记录</button>
     <div class="novel-pane"><div class="novel-options"></div>
       <button class="novel-text"><b></b><span></span><i>▾</i></button>
     </div>
@@ -76,6 +83,28 @@ export function start(root, signal, record, seen=[]) {
   const find=selector=>root.querySelector(selector);
   const box=find(".novel-text"), line=box.querySelector("span"), options=find(".novel-options"), log=find(".novel-log");
   const history=[];
+  const stage=find(".novel-art");
+  const cast=people.slice(1,4).map((name,index)=>{
+    const actor=document.createElement("div");
+    actor.className="actor";
+    actor.dataset.role=index+1;
+    for(let pose=0;pose<4;pose++){
+      const picture=new Image();
+      picture.alt="";
+      picture.src="/themes/kisara/assets/gal/"+name.toLowerCase()+"-"+pose+".webp";
+      actor.append(picture);
+    }
+    stage.append(actor);
+    return actor;
+  });
+  function direct(speaker) {
+    if(branch==="opening" && (position===0 || position===story.opening.length-1)){
+      cast.forEach((actor,index)=>actor.dataset.pose=[0,0,1][index]);
+    }
+    const actor=cast[speaker-1];
+    if(actor) actor.dataset.pose=poses[branch]?.[position] ?? 0;
+    stage.dataset.focus=actor?speaker:"all";
+  }
   let branch="opening", position=0, timer, message, complete=false;
   function option(label, action) {
     const button=document.createElement("button");
@@ -113,7 +142,7 @@ export function start(root, signal, record, seen=[]) {
     }
     box.disabled=false;
     const [speaker,text]=node;
-    find(".novel").classList.toggle("night",branch!=="opening" && !["pair","noodles","yes","together"].includes(branch));
+    direct(speaker);
     find(".novel").dataset.voice=speaker;
     find(".novel-text b").textContent=people[speaker];
     history.push(people[speaker]+"　"+text);
@@ -127,7 +156,10 @@ export function start(root, signal, record, seen=[]) {
       if(line.textContent===message)reveal();
     },27);
   }
-  function go(next,index=0){branch=next;position=index;render();}
+  function go(next,index=0){
+    if (!history.length) cast.forEach((actor,slot)=>actor.dataset.pose=[0,0,1][slot]);
+    branch=next;position=index;render();
+  }
   box.onclick=()=>{if(!complete)reveal();else{position++;render();}};
   find(".tool").onclick=()=>{
     reveal();

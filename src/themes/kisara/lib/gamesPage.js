@@ -14,13 +14,19 @@ export function bindGamesPage(page) {
   const mount = player.querySelector(".festival-mount");
   const back = player.querySelector(".festival-back");
   const desk = page.querySelector(".archive-desk");
+  const garden = page.querySelector(".garden");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const tilt = (x, y) => {
+    if (!garden.parentElement.hidden) {
+      garden.style.setProperty("--look-x", x / 4.5);
+      garden.style.setProperty("--look-y", y / 3.5);
+      return;
+    }
     desk.style.setProperty("--tilt-x", x + "deg");
     desk.style.setProperty("--tilt-y", y + "deg");
   };
   page.addEventListener("pointermove", event => {
-    if (event.pointerType !== "mouse" || reduced.matches || player.open || desk.parentElement.hidden) return;
+    if (event.pointerType !== "mouse" || reduced.matches || player.open || (desk.parentElement.hidden && garden.parentElement.hidden)) return;
     tilt((event.clientX / innerWidth - .5) * 9, (.5 - event.clientY / innerHeight) * 7);
   }, { signal });
   page.addEventListener("pointerleave", () => tilt(0, 0), { signal });

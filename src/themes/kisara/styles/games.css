@@ -29,33 +29,37 @@ body[data-kisara-page="games"] { --game-nav-ink: #fff; --game-nav-muted: #f7dfed
 .festival-feature,.festival-art,.festival-feature::before { position:absolute; inset:0; width:100%; height:100%; }
 .festival-feature { overflow:hidden; animation:festival-develop .58s ease-out both; }
 .festival-art { object-fit:cover; object-position:50% 25%; animation:festival-pan 1.2s cubic-bezier(.18,.76,.2,1) both; }
-.festival-cuts { display:none; }
-@media(prefers-reduced-motion:no-preference) {
-  .festival-cuts {
-    display:flex; position:absolute; inset:0 -7%; transform:skew(-8deg);
-    background:#13142d; animation:cuts-away .42s 1.15s both; pointer-events:none;
-  }
-  .festival-cuts div {
-    flex:1; overflow:hidden; position:relative; border-right:3px solid #ffebb9;
-    animation:cut-in .52s .08s cubic-bezier(.16,.72,.21,1) both;
-  }
-  .festival-cuts div::before {
-    content:""; position:absolute; inset:0 -35%; transform:skew(8deg);
-    background:url(/themes/kisara/assets/afterhours.webp) 0% 22% / auto 165% no-repeat;
-  }
-  .festival-cuts div:nth-child(2) { animation-delay:.22s; }
-  .festival-cuts div:nth-child(2)::before { background-position:47% 30%; }
-  .festival-cuts div:nth-child(3) { animation-delay:.34s; }
-  .festival-cuts div:nth-child(3)::before { background-position:100% 27%; }
-  .festival-cuts div:first-child b { left:34%; bottom:18%; }
-  .festival:has([data-feature="romance"]:not([hidden])) .festival-list { animation:festival-menu 1.55s both; }
-  .festival-cuts b { position:absolute; inset:auto 0 27%; text-align:center; font:italic bold 2.5rem Georgia; text-shadow:0 3px 10px #1b102e; }
-  [data-feature="romance"] .festival-copy > * { animation-delay:1.23s; }
-  [data-feature="romance"] .festival-copy > :nth-child(n+4) { animation-delay:1.44s; }
+.garden { position:absolute; inset:0; overflow:hidden; background:#35284e; }
+.garden > img { position:absolute; width:104%; height:104%; inset:-2%; object-fit:cover; object-position:center 43%; }
+.garden .bg_far { --depth:.006; }
+.garden .bg_near { --depth:.012; }
+.garden-cast {
+  position:absolute; left:45%; top:13%; width:min(80%,calc(168vh / var(--kisara-scale, 1))); aspect-ratio:16/9;
+  margin-left:0; transform:translateX(-50%); --depth:.016;
+  mask-image:linear-gradient(black 82%,transparent);
 }
-@keyframes cut-in { from { transform:translateY(45%); opacity:0; } }
-@keyframes festival-menu { 0%,72% { opacity:.28; } to { opacity:1; } }
-@keyframes cuts-away { to { opacity:0; visibility:hidden; } }
+.garden-cast div,.garden-cast img { position:absolute; inset:0; width:100%; height:100%; }
+.garden-cast .claude { --from:13%; --delay:.24s; }
+.garden-cast .gemini { --from:-13%; --delay:.09s; }
+.garden-cast .gpt { --from:0%; --delay:.43s; }
+@media(prefers-reduced-motion:no-preference) {
+  .garden > * {
+    translate:calc(var(--look-x,0) * var(--depth) * 100%) calc(var(--look-y,0) * var(--depth) * 100%);
+    transition:translate .55s ease-out;
+  }
+  .garden .bg_far { animation:garden-reveal 2s ease-out both; }
+  .garden .bg_near { animation:garden-terrace 1.3s ease-out both; }
+  .garden-cast div { animation:garden-arrive 1.1s cubic-bezier(.19,.77,.22,1) var(--delay) both; }
+  .garden-cast img { animation:garden-idle 4s ease-in-out infinite alternate; }
+  .garden-cast .gemini img { animation-duration:2.7s; }
+  .garden-cast .claude img { animation-delay:-2s; }
+  [data-feature="romance"] .festival-copy > * { animation-delay:.82s; }
+  [data-feature="romance"] .festival-copy > :nth-child(n+4) { animation-delay:1.1s; }
+}
+@keyframes garden-reveal { from { transform:scale(1.16); } }
+@keyframes garden-terrace { from { transform:translateY(11%) scale(1.08); } }
+@keyframes garden-arrive { from { opacity:0; transform:translate(var(--from),12%) scale(.93); } }
+@keyframes garden-idle { to { transform:translateY(-1.05%); } }
 .festival-feature::before {
   content:""; z-index:1;
   background:linear-gradient(90deg,#070810d9,transparent 27% 57%,#0c0b1a9c 74%,#090915f2),
@@ -192,10 +196,12 @@ body[data-kisara-page="games"] { --game-nav-ink: #fff; --game-nav-muted: #f7dfed
   .archive-camera { width:calc(62vh / var(--kisara-scale, 1)); }
 }
 @media(max-width:800px) and (orientation:portrait) {
-  .festival-cuts { bottom:52%; }
-  .festival-cuts b { font-size:1.25rem; }
-  .festival-cuts div:first-child::before { background-position:18% 22%; }
-  .festival-cuts div:nth-child(3)::before { background-position:80% 30%; }
+  .garden { height:54%; mask-image:linear-gradient(black 72%,transparent); }
+  .garden-cast { width:133%; left:50%; top:20%; }
+}
+@media(max-height:730px) and (orientation:portrait) {
+  .garden { height:45%; }
+  .garden-cast { top:21%; width:116%; }
 }
 @media(max-height:620px) and (orientation:portrait) {
   .festival-copy p { line-height:1.4; }
