@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { stat } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 
@@ -20,6 +20,23 @@ const coverFocus: Record<string, string> = {
   "/blog-covers/cover-08.webp": "50% 30%"
 };
 
+const dimensions = new Map<string, { version: string; result: Promise<sharp.Metadata> }>();
+
+async function readDimensions(source: string) {
+  const file = await stat(source);
+  const version = `${file.mtimeMs}/${file.size}/${file.ino}`;
+  const cached = dimensions.get(source);
+  if (cached?.version === version) return cached.result;
+  const result = sharp(source).metadata();
+  dimensions.set(source, { version, result });
+  try {
+    return await result;
+  } catch (error) {
+    if (dimensions.get(source)?.result === result) dimensions.delete(source);
+    throw error;
+  }
+}
+
 export const getKisaraCoverPresentation = async (posts: readonly CoverEntry[]) =>
   new Map<string, KisaraCoverPresentation>(await Promise.all(posts.map(async (post) => {
     const cover = post.data.cover;
@@ -32,10 +49,9 @@ export const getKisaraCoverPresentation = async (posts: readonly CoverEntry[]) =
     if (!cover?.startsWith("/")) return [post.id, fallback] as const;
 
     const sourcePath = path.join(process.cwd(), "public", cover.replace(/^\/+/, ""));
-    if (!existsSync(sourcePath)) return [post.id, fallback] as const;
 
     try {
-      const metadata = await sharp(sourcePath).metadata();
+      const metadata = await readDimensions(sourcePath);
       const width = metadata.width ?? fallback.width;
       const height = metadata.height ?? fallback.height;
       const sourceAspectRatio = width / Math.max(1, height);

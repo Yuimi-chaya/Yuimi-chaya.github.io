@@ -61,7 +61,7 @@ const themeRoutePrefix = getThemePath("fuyukawa-kagari", "/").replace(/\/$/, "")
     </div>
     <label class="blog-search-box">
       <span>关键词</span>
-      <input type="search" data-blog-search placeholder="输入 AstrBot、插件、部署..." autocomplete="off" />
+      <input type="search" data-blog-search data-local-only={import.meta.env.DEV ? "true" : undefined} placeholder="输入 AstrBot、插件、部署..." autocomplete="off" />
     </label>
     <div class="blog-search-results" data-blog-search-results aria-live="polite"></div>
   </section>
@@ -136,6 +136,9 @@ const themeRoutePrefix = getThemePath("fuyukawa-kagari", "/").replace(/\/$/, "")
             excerptLength: 18
           });
           return pagefind;
+        }).catch(error => {
+          pagefindReady = undefined;
+          throw error;
         });
       }
       return pagefindReady;
@@ -179,7 +182,7 @@ const themeRoutePrefix = getThemePath("fuyukawa-kagari", "/").replace(/\/$/, "")
 
       if (!searchResults) return;
       searchResults.innerHTML = matches.map((item) => `
-        <a class="blog-search-result" href="${item.href}">
+        <a class="blog-search-result" href="${escapeHtml(item.href)}">
           <strong>${escapeHtml(item.title)}</strong>
           <span>${escapeHtml(item.excerpt)}</span>
         </a>
@@ -198,6 +201,7 @@ const themeRoutePrefix = getThemePath("fuyukawa-kagari", "/").replace(/\/$/, "")
       }
 
       searchTimer = window.setTimeout(async () => {
+        if (searchInput.dataset.localOnly) return fallbackLocalSearch(query);
         renderSearchState("正在翻页...");
         try {
           const pagefind = await loadPagefind();
