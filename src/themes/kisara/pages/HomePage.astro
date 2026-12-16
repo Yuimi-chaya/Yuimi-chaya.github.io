@@ -6030,8 +6030,7 @@ const gateStyle = [
 
       const drawSealImpact = (intro, visibility, compact) => {
         const age = phaseProgress(intro, .125, .4);
-        const release = phaseProgress(intro, .38, .74);
-        if ((age <= 0 || age >= 1) && (release <= 0 || release >= 1)) return;
+        if (age <= 0 || age >= 1) return;
         const x = (chainGlyphLayout.centerX || chainTitleBox.left + chainTitleBox.width * .5)
           + chainTitleBox.width * .012;
         const y = (chainGlyphLayout.centerY || chainTitleBox.top + chainTitleBox.height * .52)
@@ -6042,59 +6041,24 @@ const gateStyle = [
         ctx.translate(x, y);
         ctx.rotate(-.09);
         // Tapered ink strokes open a gap around the lettering on the impact frame.
-        if (age < 1) {
-          const count = compact ? 22 : 44;
-          const power = visibility * (1 - age) * Math.min(1, age * 36);
-          for (let i = 0; i < count; i++) {
-            const a = (i + randomSeed(i + 123) * .8) * fullTurn / count;
-            const r = randomSeed(i * 29 + 17);
-            const dx = Math.cos(a) * chainTitleBox.width * .72;
-            const dy = Math.sin(a) * h * .8;
-            const tail = .12 + age * .68 + .25 * r;
-            const tip = Math.min(1, tail + .18 + r * .38);
-            const thickness = (.5 + r * 2.8) * (1 - age);
-            ctx.globalAlpha = power * (.52 + .48 * r);
-            ctx.fillStyle = i % 4 === 0 ? "#2c0e32" : i % 3 ? "#fff4eb" : "#ff2258";
-            ctx.beginPath();
-            ctx.moveTo(dx * tail, dy * tail);
-            ctx.lineTo(dx * tip, dy * tip);
-            ctx.lineTo(dx * (tip - .08) - Math.sin(a) * thickness,
-              dy * (tip - .08) + Math.cos(a) * thickness);
-            ctx.fill();
-          }
-        } else {
-          // The second beat unspools the collected fragments into two broken crescents.
-          const power = Math.sin(release * Math.PI) * visibility;
-          ctx.scale(1, .46);
-          for (let i = 0; i < 2; i++) {
-            const start = i * Math.PI + release * 2.6;
-            const radius = h * (.24 + release * 1.22);
-            const length = 2.7 * (1 - release * .7);
-            ctx.globalAlpha = power * .86;
-            ctx.fillStyle = i ? "#ffeaca" : "#ff356c";
-            ctx.beginPath();
-            ctx.arc(0, 0, radius, start, start + length);
-            for (let k = 15; k >= 0; k--) {
-              const u = k / 16;
-              const a = start + length * u;
-              const inset = h * .065 * Math.sin(u * Math.PI) * (1.35 - u);
-              ctx.lineTo((radius - inset) * Math.cos(a), (radius - inset) * Math.sin(a));
-            }
-            ctx.fill();
-            for (let k = 0; k < (compact ? 7 : 15); k++) {
-              const seed = randomSeed(k * 17 + i * 71 + 4);
-              const a = start + length * k / 15 - seed * .42;
-              const r = radius + h * (seed - .4) * (.18 + release * .7);
-              const dx = Math.cos(a), dy = Math.sin(a);
-              const size = h * (.018 + .05 * seed);
-              ctx.fillStyle = k % 3 ? "#fff1cd" : "#ff155a";
-              ctx.beginPath();
-              ctx.moveTo(dx * r, dy * r);
-              ctx.lineTo(dx * (r + size * .53) + dy * size, dy * (r + size * .53) - dx * size);
-              ctx.lineTo(dx * r + dy * size * 2, dy * r - dx * size * 2);
-              ctx.fill();
-            }
-          }
+        const count = compact ? 22 : 44;
+        const power = visibility * (1 - age) * Math.min(1, age * 36);
+        for (let i = 0; i < count; i++) {
+          const a = (i + randomSeed(i + 123) * .8) * fullTurn / count;
+          const r = randomSeed(i * 29 + 17);
+          const dx = Math.cos(a) * chainTitleBox.width * .72;
+          const dy = Math.sin(a) * h * .8;
+          const tail = .12 + age * .68 + .25 * r;
+          const tip = Math.min(1, tail + .18 + r * .38);
+          const thickness = (.5 + r * 2.8) * (1 - age);
+          ctx.globalAlpha = power * (.52 + .48 * r);
+          ctx.fillStyle = i % 4 === 0 ? "#2c0e32" : i % 3 ? "#fff4eb" : "#ff2258";
+          ctx.beginPath();
+          ctx.moveTo(dx * tail, dy * tail);
+          ctx.lineTo(dx * tip, dy * tip);
+          ctx.lineTo(dx * (tip - .08) - Math.sin(a) * thickness,
+            dy * (tip - .08) + Math.cos(a) * thickness);
+          ctx.fill();
         }
         ctx.restore();
       };
