@@ -5,9 +5,14 @@ const distDir = new URL("../dist/", import.meta.url);
 const astroDir = new URL("_astro/", distDir);
 const failures = [];
 
+// The original budget covered 17 posts. Each additional stream/timeline pair costs about 2.6 KB.
+const archiveHtml = await readFile(new URL("blog/index.html", distDir), "utf8");
+const postIds = new Set(Array.from(archiveHtml.matchAll(/data-post-id="([^"]+)"/g), match => match[1]));
+const archiveBudget = 155_000 + Math.max(0, postIds.size - 17) * 2_600;
+
 const fileBudgets = [
   ["Kisara Home HTML", "index.html", 210_000],
-  ["Kisara Blog HTML", "blog/index.html", 155_000],
+  ["Kisara Blog HTML", "blog/index.html", archiveBudget],
   ["Kisara Games HTML", "games/index.html", 166_000],
   ["Kisara Works HTML", "projects/index.html", 198_000],
   ["Kisara About HTML", "about/index.html", 149_000],
