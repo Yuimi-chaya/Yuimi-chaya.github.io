@@ -112,12 +112,14 @@ export function bindHomeEventPortrait(root: HTMLElement) {
           {translate:at(x+side*98,y+230), rotate:turn(176), offset:.35, easing:"ease-out"},
           {translate:at(x+side*136,y+263), rotate:turn(211), offset:.42, easing:"ease-in"},
           {translate:at(x*.54+side*125,y*.54+24), rotate:turn(300), offset:.59, easing:"ease-out"},
-          {translate:at(aimX,aimY), rotate:turn(360), offset:.74, easing:"ease-in"},
+          // Switch depth while the blade is clear of the portrait, before it strikes.
+          {translate:at(aimX,aimY), rotate:turn(360), offset:.74, zIndex:4},
+          {translate:at(aimX,aimY), rotate:turn(360), offset:.74, zIndex:1, easing:"ease-in"},
           {translate:at(-aimX*.08,-aimY*.08), rotate:turn(360), offset:.83},
           {translate:at(0,0), rotate:turn(366), offset:.87},
           {translate:at(0,0), rotate:turn(357), offset:.92},
           {translate:at(0,0), rotate:turn(361), offset:.96},
-          {translate:at(0,0), rotate:turn(360)}
+          {translate:at(0,0), rotate:turn(360), zIndex:1}
         ] : [{translate:from},{translate:"0px 0px"}], {
           duration:drop ? 1060 + Math.min(300,Math.hypot(x,y)*.35) : 200,
           easing:drop ? "linear" : "cubic-bezier(.2,1.6,.4,1)"
