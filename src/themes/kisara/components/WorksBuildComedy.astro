@@ -80,17 +80,16 @@ import { Icon } from "astro-icon/components";
     inset: 0 calc(50% - 50vw / var(--kisara-scale, 1));
     overflow: hidden;
     pointer-events: none;
-    --loop: 10.8s;
-    --show: calc(2 * var(--loop));
+    --loop: 8.8s;
+    --show: var(--loop);
     font-size: clamp(13px, calc(1.25vw / var(--kisara-scale, 1)), 21px);
     --cat: clamp(68px, calc(8vw / var(--kisara-scale, 1)), 145px);
   }
   @media (prefers-reduced-motion: no-preference) {
-    :global([data-film-gated][data-video-state="idle"]) .build-comedy { display: block; }
+    :global([data-film-gated]:is([data-video-state="idle"],[data-video-state="loading"],[data-video-state="playing"])) .build-comedy { display: block; }
   }
   :global([data-film-suspended]) .build-comedy * { animation-play-state: paused !important; }
   .ci, .shell { position: absolute; top: max(93px, 17%); }
-  .ci { animation: first-act var(--show) infinite; }
   .ci { left: 6%; display: flex; align-items: center; gap: 1em; transform: rotate(-6deg); }
   .avatar {
     position: relative;
@@ -138,14 +137,14 @@ import { Icon } from "astro-icon/components";
   .reply { position: absolute; left: 4.8em; animation-name: blame; }
   .shell {
     right: 6%;
-    width: 26ch;
-    font: 600 .97em/1.5 Consolas, monospace;
+    width: 29ch;
+    font: 600 1.16em/1.5 Consolas, monospace;
     background: #19162ef2;
     border: 2px solid #332441;
     border-radius: .65em;
     overflow: hidden;
     box-shadow: .28em .35em #2d192873;
-    animation: boot var(--loop) infinite, first-act var(--show) infinite;
+    animation: boot var(--loop) infinite;
   }
   .bar { background: #ffdae6; color: #352038; padding: .22em 1em; text-align: right; }
   .bar i { float: left; margin-top: .4em; background: #fd5072; width: .7em; height: .7em; border-radius: 50%; box-shadow: 1.1em 0 #f5ad4f, 2.2em 0 #65bfad; }
@@ -169,10 +168,6 @@ import { Icon } from "astro-icon/components";
     background: linear-gradient(#ff537a 16%, #ffac51 16% 33%, #ffe477 33% 50%, #6aebae 50% 66%, #69cbff 66% 83%, #b893ff 83%);
     opacity: calc(.08 + var(--step) * .08);
     animation: bounce .32s steps(2) calc(var(--step) * -.06s) infinite alternate;
-  }
-  @keyframes first-act {
-    0%, 49% { visibility: visible; }
-    50%, 100% { visibility: hidden; }
   }
   .cast {
     position: absolute;
@@ -205,16 +200,16 @@ import { Icon } from "astro-icon/components";
     box-shadow: 0 .23em #30263c;
     line-height: 1.45;
   }
-  .gpt { --badge: #149679; --cue: 10.5s; rotate: -4deg; }
+  .gpt { --badge: #149679; --cue: 1.1s; top: 37%; rotate: -4deg; }
   .defense span { margin-bottom: .55em; }
   .defense b { color: #065898; font-size: 1.18em; }
-  .defense span:nth-child(2) { animation: enter var(--show) 11.6s infinite both; }
-  .defense span:nth-child(3) { animation: enter var(--show) 12.7s infinite both; }
+  .defense span:nth-child(2) { animation: enter var(--show) 1.65s infinite both; }
+  .defense span:nth-child(3) { animation: enter var(--show) 2.18s infinite both; }
   .claude, .rust { left: auto; right: 7%; rotate: 5deg; }
-  .claude { --badge: #d67753; --cue: 13.8s; animation-name: retort; }
+  .claude { --badge: #d67753; --cue: 2.55s; top: 51%; animation-name: retort; }
   .claude b { color: #cf2657; }
-  .gemini { --badge: linear-gradient(135deg,#588eff,#9870ec,#f38d94); --cue: 15.5s; rotate: -3deg; }
-  .rust { --badge: #282333; --cue: 17.2s; }
+  .gemini { --badge: linear-gradient(135deg,#588eff,#9870ec,#f38d94); --cue: 4.42s; top: 36%; rotate: -3deg; }
+  .rust { --badge: #282333; --cue: 5.1s; top: 52%; }
   .drive {
     position: absolute;
     top: 116%;
@@ -229,7 +224,7 @@ import { Icon } from "astro-icon/components";
     background: #fffaf4;
     box-shadow: .24em .32em #342942;
     rotate: -8deg;
-    animation: enter var(--show) 18.1s infinite both;
+    animation: enter var(--show) 5.62s infinite both;
   }
   .drive svg { width: 100%; grid-row: span 3; }
   .drive small { color: #c51e40; font-size: .9em; }
@@ -239,20 +234,20 @@ import { Icon } from "astro-icon/components";
     height: 100%;
     background: #ed2245;
     transform-origin: left;
-    animation: cargo-fill var(--show) 18.1s infinite both;
+    animation: cargo-fill var(--show) 5.62s infinite both;
   }
   @keyframes cargo-fill {
     0% { transform: scaleX(.5); background: #439ae5; }
     3%, 100% { transform: scaleX(1); background: #ed2245; }
   }
   @keyframes enter {
-    0%, 21%, 100% { opacity: 0; transform: scale(.75) translateY(1em); }
+    0%, 34%, 100% { opacity: 0; transform: scale(.75) translateY(1em); }
     1.5% { opacity: 1; transform: scale(1.06); }
-    3%, 19% { opacity: 1; transform: none; }
+    3%, 30% { opacity: 1; transform: none; }
   }
   @keyframes retort {
-    0%, 15%, 100% { opacity: 0; transform: translateX(2em); }
-    1%, 13% { opacity: 1; transform: none; }
+    0%, 25%, 100% { opacity: 0; transform: translateX(2em); }
+    1%, 22% { opacity: 1; transform: none; }
   }
   @keyframes bounce { to { translate: 0 -5px; } }
   @keyframes sweat {
@@ -297,10 +292,10 @@ import { Icon } from "astro-icon/components";
     50% { scale: 1 .8; translate: 0 10%; }
   }
   @media (max-width: 700px) {
-    .cast { top: max(80px, 14%); font-size: min(1em, calc(3.45vw / var(--kisara-scale, 1))); }
-    .claude { top: 39%; }
-    .rust { top: 29%; }
+    .cast { top: 54%; font-size: min(1em, calc(3.45vw / var(--kisara-scale, 1))); }
+    .claude { top: 75%; }
+    .rust { top: 68%; }
     .ci { top: 15%; }
-    .shell { top: 28%; font-size: .92em; }
+    .shell { top: 27%; font-size: 1.04em; }
   }
 </style>

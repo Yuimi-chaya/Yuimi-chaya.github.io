@@ -25,6 +25,39 @@ export function bindWorksHero(root: HTMLElement) {
   const atHead = () => window.scrollY <= 8;
   const hasDestination = () => Boolean(window.location.hash && window.location.hash !== "#kisara-works-title");
   const state = (value: string) => { hero.dataset.videoState = value; };
+  const flights: Animation[] = [];
+  const scatter = () => {
+    const stage = hero.querySelector<HTMLElement>(".build-comedy");
+    if (!stage) return;
+    const box = stage.getBoundingClientRect();
+    const zoom = box.width / stage.offsetWidth;
+    const actors = hero.querySelectorAll<HTMLElement>(".build-comedy :is(.ci,.shell,.cast,.rider), .kisara-index-asides-idle span");
+    const poses = Array.from(actors, node => ({
+      node, rect: node.getBoundingClientRect(), visible: Number(getComputedStyle(node).opacity) > 0
+    }));
+    poses.forEach(({node, rect, visible}, i) => {
+      if (!visible) {
+        flights.push(node.animate({ visibility: ["hidden", "hidden"] }, { duration: 1, fill: "both" }));
+        return;
+      }
+      const dx = rect.left + rect.width / 2 - box.left - box.width * .51;
+      const dy = rect.top + rect.height / 2 - box.top - box.height * .44;
+      const angle = Math.atan2(dy, dx) + (i % 3 - 1) * .21;
+      const distance = (Math.min(box.width / Math.abs(Math.cos(angle)), box.height / Math.abs(Math.sin(angle))) * .67
+        + Math.max(rect.width, rect.height)) / zoom;
+      const heavy = node.classList.contains("shell");
+      const spin = (dx < 0 ? -1 : 1) * (heavy ? 106 : 165 + i % 4 * 36);
+      // Independent transforms keep the live CSS poses, opacity and dialogue clocks intact.
+      flights.push(node.animate({
+        translate: ["0px 0px", `${Math.cos(angle)*distance}px ${Math.sin(angle)*distance}px`],
+        rotate: ["0deg", `${spin}deg`],
+        visibility: ["visible", "hidden"]
+      }, {
+        composite: "add", fill: "forwards", delay: 38 + i % 4 * 13,
+        duration: heavy ? 510 : 390 + i % 3 * 26, easing: "cubic-bezier(.31,.03,.7,1)"
+      }));
+    });
+  };
 
   const pause = () => {
     generation++;
@@ -36,6 +69,7 @@ export function bindWorksHero(root: HTMLElement) {
 
   const settle = (enter = false) => {
     phase = "archive";
+    flights.splice(0).forEach(animation => animation.cancel());
     input.abort();
     hero.removeAttribute("data-film-gated");
     hero.removeAttribute("data-film-exit");
@@ -110,6 +144,7 @@ export function bindWorksHero(root: HTMLElement) {
         if (!ready) { handoff(false, true); return; }
         hero.setAttribute("data-frame-ready", "");
         state("playing");
+        scatter();
         armWatchdog(2500);
       });
     }
@@ -148,6 +183,7 @@ export function bindWorksHero(root: HTMLElement) {
   const onSuspend = (value: boolean) => {
     if (suspended === value) return;
     suspended = value;
+    flights.forEach(animation => value ? animation.pause() : animation.play());
     hero.toggleAttribute("data-film-suspended", value);
     if (phase === "exiting" && suspended) settle();
     if (phase === "film") {
