@@ -22,6 +22,7 @@ export function bindBlogPage() {
   let introElapsed = 0;
   let lastIntroTime = 0;
   let scrollProgress = 0;
+  let lastScrollTime = 0;
   let entryDistance = 1;
   let stageScale = 1;
   let stageTop = 0;
@@ -85,7 +86,7 @@ export function bindBlogPage() {
   window.__yuimiKisaraInnerCleanup = cleanup;
   document.addEventListener("astro:before-swap", cleanup, { once: true, signal });
 
-  const finishIntro = () => {
+  const finishIntro = (progress = scrollProgress) => {
     if (!(hero instanceof HTMLElement)) return;
     introGeneration += 1;
     window.clearTimeout(decodeTimer);
@@ -93,7 +94,7 @@ export function bindBlogPage() {
     introFrame = 0;
     hero.dataset.introState = "complete";
     introElapsed = introDuration;
-    syncScroll();
+    syncScroll(progress);
     if (castPointerActive) scheduleCastHit();
   };
 
@@ -125,11 +126,18 @@ export function bindBlogPage() {
   const tickIntro = (now) => {
     introFrame = 0;
     if (signal.aborted || document.hidden || !heroVisible) return;
-    introElapsed = Math.min(introDuration, introElapsed + Math.max(0, now - lastIntroTime));
+    // While retreating, only the scroll clock may move the cast.
+    const retreating = window.scrollY - stageTop > (scrollProgress + .002) * entryDistance;
+    if (!retreating && scrollProgress < .32) {
+      introElapsed = Math.min(introDuration, introElapsed + Math.max(0, now - lastIntroTime));
+    }
     lastIntroTime = now;
-    syncScroll();
     if (introElapsed === introDuration) finishIntro();
-    else introFrame = window.requestAnimationFrame(tickIntro);
+    else {
+      if (scrollProgress >= .32) return;
+      if (!scrollFrame && !retreating) syncScroll(scrollProgress);
+      introFrame = window.requestAnimationFrame(tickIntro);
+    }
   };
 
   const addMotion = (collection, element, frames, duration, delay = 0, easing = "linear") => {
@@ -206,7 +214,11 @@ export function bindBlogPage() {
     parts.forEach((part, index) => addMotion(archiveAnimations, part, [
       { opacity: 0, transform: `translateY(${index < 3 ? 28 : 64}px)` },
       { opacity: 1, transform: "translateY(0)" },
-    ], .32, .38 + Math.min(index, 3) * .08, "cubic-bezier(0.23, 1, 0.32, 1)"));
+    ], .4, .32 + Math.min(index, 3) * .075, "cubic-bezier(0.23, 1, 0.32, 1)"));
+    addMotion(archiveAnimations, hero?.querySelector(".kisara-blog-hero-copy"), [
+      { opacity: 1, translate: "0 0" },
+      { opacity: 0, translate: "0 -24px" }
+    ], .25, .13, "ease-in-out");
   };
 
   const playIntro = async () => {
@@ -250,20 +262,25 @@ export function bindBlogPage() {
     scheduleScrollSync();
   };
 
-  const syncScroll = () => {
-    scrollFrame = 0;
+  const syncScroll = (progress) => {
     if (!(hero instanceof HTMLElement)) return;
     const distance = Math.max(0, window.scrollY - stageTop);
-    scrollProgress = clamp(distance / entryDistance, 0, 1);
-    const exit = clamp(scrollProgress / .66, 0, 1);
-    const time = Math.min(introElapsed, introDuration * (1 - exit));
+    const previous = scrollProgress;
+    scrollProgress = progress ?? clamp(distance / entryDistance, 0, 1);
+    const staged = archive instanceof HTMLElement && track?.hasAttribute("data-stage-ready");
+    if (staged) {
+      archive.style.transform = `translateY(${-clamp(distance - entryDistance, 0, archiveOverflow) / stageScale}px)`;
+      if (previous === 1 && scrollProgress === 1 && !focusArchive) return;
+    }
+    const exit = clamp((scrollProgress - .025) / .635, 0, 1);
+    const blend = exit * exit * (3 - 2 * exit);
+    const time = introElapsed * (1 - blend);
     introAnimations.forEach(animation => { animation.currentTime = time; });
     archiveAnimations.forEach(animation => { animation.currentTime = scrollProgress; });
-    if (scrim) scrim.style.opacity = String(clamp((scrollProgress - .3) / .5, 0, 1));
-    if (archive instanceof HTMLElement && track?.hasAttribute("data-stage-ready")) {
+    if (scrim) scrim.style.opacity = String(clamp((scrollProgress - .21) / .48, 0, 1));
+    if (staged) {
       archive.inert = scrollProgress < .46;
-      archive.style.visibility = scrollProgress <= .36 ? "hidden" : "visible";
-      archive.style.transform = `translateY(${-clamp(distance - entryDistance, 0, archiveOverflow) / stageScale}px)`;
+      archive.style.visibility = scrollProgress <= (reducedMotion ? .36 : .32) ? "hidden" : "visible";
       if (focusArchive && scrollProgress >= .995) {
         focusArchive = false;
         archive.querySelector("input")?.focus({ preventScroll: true });
@@ -279,8 +296,27 @@ export function bindBlogPage() {
     syncAmbient();
   };
 
+  const followScroll = now => {
+    scrollFrame = 0;
+    const target = clamp((window.scrollY - stageTop) / entryDistance, 0, 1);
+    const dt = lastScrollTime ? Math.max(1, now - lastScrollTime) : 16;
+    const gap = target - scrollProgress;
+    const remaining = gap * Math.exp(-dt / 46);
+    const follow = !reducedMotion && Math.abs(remaining) > .002;
+    lastScrollTime = follow ? now : 0;
+    const progress = follow ? target - remaining : target;
+    if (progress >= .66 && hero?.dataset.introState !== "complete") {
+      // The cast is fully out of sight. Reverse from the complete choreography.
+      finishIntro(progress);
+    } else {
+      syncScroll(progress);
+      if (progress < .32 && hero?.dataset.introState === "playing" && !introFrame) syncHeroActivity();
+    }
+    if (follow) scheduleScrollSync();
+  };
+
   const scheduleScrollSync = () => {
-    if (!scrollFrame) scrollFrame = window.requestAnimationFrame(syncScroll);
+    if (!scrollFrame) scrollFrame = window.requestAnimationFrame(followScroll);
   };
 
   window.addEventListener("scroll", scheduleScrollSync, { passive: true, signal });

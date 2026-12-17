@@ -284,6 +284,44 @@ test("Native scroll rewinds the same intro clock and reveals separate archive pa
   state.window.scrollY = 10;
   sync();
   assert.equal(introAnimations[0].currentTime, 600, "scroll cannot advance an unfinished intro");
+  state.window.scrollY = 110;
+  sync();
+  const partial = introAnimations[0].currentTime;
+  assert.ok(partial > 0 && partial < 600);
+  state.window.scrollY = 10;
+  sync();
+  assert.equal(introAnimations[0].currentTime, 600);
+});
+
+test("Blog handoff follows the latest direction and completes an interrupted intro out of view", () => {
+  const state: any = {
+    window: { scrollY: 500 }, stageTop: 0, entryDistance: 500,
+    scrollProgress: 0, scrollFrame: 0, lastScrollTime: 0, reducedMotion: false,
+    hero: { dataset: { introState: "playing" } }, introFrame: 1,
+    clamp: (v: number) => Math.min(1, Math.max(0, v)),
+    syncScroll: (value: number) => { state.scrollProgress = value; },
+    finishIntro: (value: number) => {
+      assert.ok(value >= .66);
+      state.hero.dataset.introState = "complete";
+      state.syncScroll(value);
+    },
+    scheduleScrollSync() {}
+  };
+  const step = vm.runInNewContext(extract("  const followScroll =", "  const scheduleScrollSync =") + "; followScroll", state);
+  step(16);
+  const first = state.scrollProgress;
+  assert.ok(first > 0 && first < .66);
+  state.window.scrollY = 0;
+  step(32);
+  assert.ok(state.scrollProgress < first);
+  state.window.scrollY = 500;
+  for (let t = 48; t <= 400; t += 16) step(t);
+  assert.equal(state.hero.dataset.introState, "complete");
+  assert.equal(state.scrollProgress, 1);
+  state.reducedMotion = true;
+  state.window.scrollY = 0;
+  step(416);
+  assert.equal(state.scrollProgress, 0);
 });
 
 test("Ambient title motion is independent of the intro and stops before the archive handoff", () => {

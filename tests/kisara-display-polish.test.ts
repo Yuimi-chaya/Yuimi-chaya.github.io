@@ -177,7 +177,7 @@ test("Blog cast retraces its entry vectors and hit geometry remains settled", ()
   const blogSource = read("src/themes/kisara/lib/blogPage.js");
   assert.match(blogSource, /--cast-enter-x/);
   assert.match(blogSource, /introAnimations\.forEach/);
-  assert.match(blogSource, /introDuration \* \(1 - exit\)/);
+  assert.match(blogSource, /introElapsed \* \(1 - blend\)/);
   assert.match(blogSource, /alpha\[py \* mask\.width \+ px\] >= 80/);
   assert.match(read("src/themes/kisara/styles/blog.css"), /scale\(1\.035\)/);
   assert.doesNotMatch(blogSource, /castControls|data-blog-cast="|data-blog-replay|data-blog-skip/);
