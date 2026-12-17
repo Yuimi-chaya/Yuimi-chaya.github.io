@@ -96,17 +96,31 @@ export function bindHomeEventPortrait(root: HTMLElement) {
         knife.style.translate = "";
         const finish = () => {
           knife.removeAttribute("data-free");
-          if (drop) knife.setAttribute("data-pulled","");
+          knife.style.pointerEvents = "";
           flights.delete(knife);
         };
         if (motion.matches || !active) return finish();
-        const side = index === 0 ? -1 : 1;
+        const side = x < 0 ? -1 : 1;
+        const reach = knife.offsetHeight * .58;
+        const aimX = Math.sin(angle)*reach, aimY = -Math.cos(angle)*reach;
+        const turn = (degrees: number) => `${side * degrees}deg`;
+        const at = (dx: number, dy: number) => `${dx}px ${dy}px`;
+        // All offsets are relative to the socket, including throws beyond the stage.
         const animation = knife.animate(drop ? [
-          {translate:from, rotate:"0deg", opacity:1},
-          {translate:`${x+side*34}px ${y-24}px`, rotate:`${side*26}deg`, opacity:1, offset:.24},
-          {translate:`${x+side*124}px ${y+330}px`, rotate:`${side*180}deg`, opacity:0}
+          {translate:from, rotate:turn(0), easing:"ease-out"},
+          {translate:at(x+side*32,y-22), rotate:turn(32), offset:.09, easing:"ease-in"},
+          {translate:at(x+side*98,y+230), rotate:turn(176), offset:.35, easing:"ease-out"},
+          {translate:at(x+side*136,y+263), rotate:turn(211), offset:.42, easing:"ease-in"},
+          {translate:at(x*.54+side*125,y*.54+24), rotate:turn(300), offset:.59, easing:"ease-out"},
+          {translate:at(aimX,aimY), rotate:turn(360), offset:.74, easing:"ease-in"},
+          {translate:at(-aimX*.08,-aimY*.08), rotate:turn(360), offset:.83},
+          {translate:at(0,0), rotate:turn(366), offset:.87},
+          {translate:at(0,0), rotate:turn(357), offset:.92},
+          {translate:at(0,0), rotate:turn(361), offset:.96},
+          {translate:at(0,0), rotate:turn(360)}
         ] : [{translate:from},{translate:"0px 0px"}], {
-          duration:drop ? 480 : 200, easing:drop ? "ease-in" : "cubic-bezier(.2,1.6,.4,1)"
+          duration:drop ? 1060 + Math.min(300,Math.hypot(x,y)*.35) : 200,
+          easing:drop ? "linear" : "cubic-bezier(.2,1.6,.4,1)"
         });
         if (drop) knife.style.pointerEvents = "none";
         flights.set(knife,animation);
@@ -128,7 +142,6 @@ export function bindHomeEventPortrait(root: HTMLElement) {
     flights.clear();
     for (const knife of knives) {
       knife.removeAttribute("data-free");
-      knife.removeAttribute("data-pulled");
       knife.style.pointerEvents = "";
     }
   };
