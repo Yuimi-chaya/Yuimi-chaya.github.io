@@ -584,6 +584,61 @@ export function bindBlogPage() {
   const viewPanels = Array.from(archive.querySelectorAll("[data-kisara-view-panel]"));
   const timelineYears = Array.from(archive.querySelectorAll("[data-kisara-timeline-year]"));
   let activeFilter = "all";
+  const effects = new Set();
+  const stopEffects = () => {
+    effects.forEach(effect => effect.cancel());
+    effects.clear();
+  };
+  signal.addEventListener("abort", stopEffects, { once: true });
+  const snapshot = () => {
+    const poses = new Map();
+    for (const record of records) {
+      if (record.hidden) continue;
+      const cover = record.querySelector("figure") ?? record;
+      const box = cover.getBoundingClientRect();
+      if (box.width && box.bottom > 0 && box.top < innerHeight) {
+        poses.set(record.dataset.postId, { record, cover, box });
+      }
+    }
+    return poses;
+  };
+  const rearrange = update => {
+    if (motionPreference.matches) { stopEffects(); update(); return; }
+    const before = snapshot();
+    stopEffects();
+    update();
+    const after = snapshot();
+    const play = (node, frames, duration, delay = 0) => {
+      const effect = node.animate(frames, {duration, delay, fill:"backwards", easing:"cubic-bezier(.2,.72,.2,1)"});
+      effects.add(effect);
+      effect.onfinish = () => effects.delete(effect);
+    };
+    let order = 0;
+    for (const [id, {record, cover, box}] of after) {
+      const old = before.get(id);
+      const delay = Math.min(order++, 5) * 26;
+      const appear = { opacity:[0,1], translate:["0 16px","0 0"] };
+      if (!old) {
+        play(record, appear, 310, delay);
+        continue;
+      }
+      const a = old.box;
+      const dx = (a.left + a.width/2 - box.left - box.width/2) / stageScale;
+      const dy = (a.top + a.height/2 - box.top - box.height/2) / stageScale;
+      const switching = record !== old.record;
+      if (switching) {
+        record.querySelectorAll("time,.kisara-blog-timeline-node,.kisara-blog-timeline-copy > div,.kisara-blog-record-body")
+          .forEach(node => play(node, appear, 290, 100 + delay));
+      }
+      if (switching || Math.abs(dx) + Math.abs(dy) > 1) {
+        play(switching ? cover : record, [
+          {translate:`${dx}px ${dy}px`, scale:String(a.width/box.width), zIndex:5},
+          {translate:"0 0", scale:"1", zIndex:5}
+        ], switching ? 430 : 330, delay);
+      }
+    }
+    if (!after.size && empty && !empty.hidden) play(empty, {opacity:[0,1]}, 220);
+  };
 
   const setActiveView = (nextView, persist = true) => {
     if (nextView !== "stream" && nextView !== "timeline") return;
@@ -616,23 +671,34 @@ export function bindBlogPage() {
     });
     timelineYears.forEach((year) => {
       if (!(year instanceof HTMLElement)) return;
-      year.hidden = !year.querySelector("[data-kisara-record]:not([hidden])");
+      const total = year.querySelectorAll("[data-kisara-record]:not([hidden])").length;
+      year.hidden = !total;
+      year.querySelector("header small").textContent = String(total).padStart(2, "0") + " LOGS";
     });
     const visibleCount = visiblePosts.size;
     if (count) count.textContent = `${visibleCount} SIGNALS`;
     if (empty instanceof HTMLElement) empty.hidden = visibleCount !== 0;
   };
 
-  input?.addEventListener("input", refresh, { signal });
+  input?.addEventListener("input", () => rearrange(refresh), { signal });
   buttons.forEach((button) => button.addEventListener("click", () => {
     if (!(button instanceof HTMLElement)) return;
+    const previous = buttons.find(item => item.getAttribute("aria-pressed") === "true");
+    if (previous === button) return;
     activeFilter = button.dataset.kisaraFilter ?? "all";
     buttons.forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
-    refresh();
+    if (previous && !motionPreference.matches) {
+      const from = previous.getBoundingClientRect(), to = button.getBoundingClientRect();
+      button.animate([
+        { transform: `translateX(${(from.left-to.left)/stageScale}px) scaleX(${from.width/to.width})` },
+        { transform: "none" }
+      ], { pseudoElement:"::after", duration:300, easing:"cubic-bezier(.2,.72,.2,1)" });
+    }
+    rearrange(refresh);
   }, { signal }));
   viewButtons.forEach((button, index) => {
     button.addEventListener("click", () => {
-      if (button instanceof HTMLElement) setActiveView(button.dataset.kisaraView ?? "stream");
+      if (button instanceof HTMLElement) rearrange(() => setActiveView(button.dataset.kisaraView ?? "stream"));
     }, { signal });
     button.addEventListener("keydown", (event) => {
       if (!(event instanceof KeyboardEvent) || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -644,7 +710,7 @@ export function bindBlogPage() {
       if (event.key === "End") nextIndex = viewButtons.length - 1;
       const nextButton = viewButtons[nextIndex];
       if (nextButton instanceof HTMLElement) {
-        setActiveView(nextButton.dataset.kisaraView ?? "stream");
+        rearrange(() => setActiveView(nextButton.dataset.kisaraView ?? "stream"));
         nextButton.focus();
       }
     }, { signal });
