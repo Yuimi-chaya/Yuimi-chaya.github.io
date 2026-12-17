@@ -1,51 +1,56 @@
 <script is:inline>
   (() => {
-    const renderSignal = () => {
-      const heart = [
-        "  **   ** ",
-        " **** ****",
-        "***********",
-        " ********* ",
-        "  *******  ",
-        "   *****   ",
-        "    ***    ",
-        "     *     "
-      ];
-      const key = [
-        "  .----.    ",
-        " /      \\   ",
-        "|  ()  |=====>",
-        " \\____/     ",
-        "    ||      ",
-        "====||===   ",
-        "    ||      ",
-        "    ||      "
-      ];
-      const art = heart
-        .map((line, index) => `${line.padEnd(18, " ")}${key[index]}`)
-        .join("\n");
+    if (window.yuimi) return;
 
+    const reels = [
+      ["凌晨两点，谁还在提交", "#ff7098", String.raw`
+       /\____/\       .---------------.
+      (  =ω=  )      | git push main |
+      /       \      |  CI   [ RED ] |
+  ___(__(___)__)____ |_______________|
+ /  [] [] [] []  /       _|___|_
+/_______________/       '-------'`,
+        "我就踩了一下键盘。真的。"],
+      ["最后一次重试", "#a28aff", String.raw`
+     .----------------------.
+     |   429  >   503  >  ? |
+     |                      |
+     |       ( ; _ ; )      |
+     |    [ TRY AGAIN ]     |
+     '-----------.----------'
+            _____|_____`,
+        "Agent 决定向上帝发起请求。上帝也限流了。"],
+      ["硬盘失踪案", "#ee965b", String.raw`
+       __________________
+      /   CARGO BUILD   /|
+     /_________________/ |
+     | [#############] | |
+     |  0 B FREE    o  | /
+     |_________________|/
+        !!         !!`,
+        "Rust 说它只借一点空间。它借走了整个 C 盘。"],
+      ["失物招领", "#39b7ae", String.raw`
+       \\     ||     //
+        \\    ||    //
+         \\   ||   //
+        .------------.
+       /   >     <    \
+      |       ^        |
+       '--------------'`,
+        "你刚扔掉的三把刀，已经自己回来了。"]
+    ];
+    let next = 0;
+    window.yuimi = () => {
+      const [title, color, art, line] = reels[next];
+      const number = String(next + 1).padStart(2, "0");
+      const ink = "font: bold 13px/1.25 Consolas, monospace; color:" + color;
       console.log(
-        "%c" + art,
-        "color:#ff6b9d;font-family:monospace;font-size:13px;line-height:1.15;font-weight:700;"
+        "%cYUIMI LAB   /   " + number + "   " + title + "\n%c" + art +
+        "\n\n%c" + line + "\n%c  ↳ yuimi()  " + (next === reels.length - 1 ? "再来一轮" : "下一幕"),
+        ink, ink, "font-weight:bold", "color:#898fb4"
       );
-      console.log(
-        "%cYUIMI LAB  /  HIDDEN SIGNAL 01",
-        "color:#8fa7ff;font-family:monospace;font-size:12px;font-weight:700;letter-spacing:1px;"
-      );
-      console.log(
-        "%c♥ 记录心动，⚿ 保存好奇。你已经找到控制台里的小房间。",
-        "color:#f3b6ca;font-size:12px;"
-      );
-      console.log(
-        "%c愿每次打开网页，都能捡到一点灵感。输入 yuimiSignal() 可以再次呼出。",
-        "color:#aeb8d8;font-size:11px;"
-      );
+      next = (next + 1) % reels.length;
     };
-
-    window.yuimiSignal = renderSignal;
-    if (window.__yuimiConsoleEasterEggShown) return;
-    window.__yuimiConsoleEasterEggShown = true;
-    renderSignal();
+    window.yuimi();
   })();
 </script>
