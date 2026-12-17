@@ -57,16 +57,47 @@ const description = frontmatter.seoDescription ?? frontmatter.description;
       <article class="kisara-article-content" data-kisara-article-content>
         <div class="kisara-prose"><slot /></div>
         <footer class="kisara-article-end">
-          <div><span>END OF TRANSMISSION</span><strong>YUIMI LAB / KISARA CHANNEL</strong></div>
+          <div><span>END OF TRANSMISSION</span></div>
           <nav aria-label="文章操作">
-            <button type="button" data-kisara-copy-link><Icon name="tabler:link" aria-hidden="true" /><span>COPY LINK</span></button>
-            <a href={getThemePath("kisara", "/blog/")}><Icon name="tabler:archive" aria-hidden="true" />MORE LOGS</a>
+            <button type="button" data-kisara-copy-link><Icon name="tabler:link" aria-hidden="true" /><span aria-live="polite">复制链接</span></button>
+            <a href={getThemePath("kisara", "/blog/")}><Icon name="tabler:archive" aria-hidden="true" />文章归档</a>
           </nav>
         </footer>
       </article>
     </div>
   </div>
 
+  <script>
+    class FooterClocks extends HTMLElement {
+      timer = 0;
+      observer = new IntersectionObserver(([entry]) => {
+        clearInterval(this.timer);
+        if (!entry.isIntersecting || !this.isConnected) return;
+        const clocks = Array.from(this.querySelectorAll("time"), node => ({
+          node, start: Date.parse(node.dateTime)
+        }));
+        const update = () => {
+          const now = Date.now();
+          for (const {node, start} of clocks) {
+            const elapsed = Math.floor((now - start) / 1000);
+            const pad = (n: number) => String(Math.floor(n)).padStart(2, "0");
+            let label = Math.floor(elapsed / 86400) + " 天";
+            if (!node.hasAttribute("data-days")) label += " " + pad(elapsed / 3600 % 24) + ":" + pad(elapsed / 60 % 60);
+            if (node.hasAttribute("data-seconds")) label += ":" + pad(elapsed % 60);
+            if (node.textContent !== label) node.textContent = label;
+          }
+        };
+        update();
+        this.timer = window.setInterval(update, 1000);
+      });
+      connectedCallback() { this.observer.observe(this); }
+      disconnectedCallback() {
+        this.observer.disconnect();
+        clearInterval(this.timer);
+      }
+    }
+    if (!customElements.get("kisara-footer-clocks")) customElements.define("kisara-footer-clocks", FooterClocks);
+  </script>
   <script is:inline data-astro-rerun>
     (() => {
       window.__yuimiKisaraInnerCleanup?.();
@@ -161,14 +192,14 @@ const description = frontmatter.seoDescription ?? frontmatter.description;
         const label = copyButton.querySelector("span");
         try {
           await navigator.clipboard.writeText(window.location.href);
-          if (label) label.textContent = "LINK COPIED";
+          if (label) label.textContent = "已复制";
           copyButton.classList.add("is-copied");
         } catch {
-          if (label) label.textContent = "COPY FAILED";
+          if (label) label.textContent = "复制失败";
         }
         if (signal.aborted) return;
         resetTimer = window.setTimeout(() => {
-          if (label) label.textContent = "COPY LINK";
+          if (label) label.textContent = "复制链接";
           copyButton.classList.remove("is-copied");
         }, 1800);
       }, { signal });
