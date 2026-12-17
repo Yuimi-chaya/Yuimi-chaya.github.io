@@ -35,6 +35,103 @@ export function bindHomeEventPortrait(root: HTMLElement) {
   const { signal } = controller;
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let active = false, revealed = false, hovering = false, focused = false;
+  const photo = root.querySelector<HTMLButtonElement>(".kisara-home-portrait-photo");
+  const message = root.querySelector<HTMLElement>(".portrait-poke");
+  let lastPoke = -Infinity, dismiss = 0;
+  const poke = () => {
+    if (!active || !revealed || !message || !photo) return;
+    const now = performance.now();
+    const ready = now - lastPoke >= 10000;
+    message.textContent = ready ? "戳到了~" : "操作太快啦，休息一下吧";
+    window.clearTimeout(dismiss);
+    dismiss = window.setTimeout(() => { message.textContent = ""; }, 1700);
+    if (!ready) return;
+    lastPoke = now;
+    if (!motion.matches) photo.querySelector("img")?.animate([
+      "none", "translate(-5px,2px) rotate(-4deg) scale(.98)", "translate(6px,-1px) rotate(4deg) scale(1.02)",
+      "translate(-4px,-2px) rotate(-3deg)", "translate(4px,2px) rotate(3deg)",
+      "translateX(-2px) rotate(-1deg)", "none"
+    ].map((transform,i) => ({transform,offset:[0,.12,.24,.36,.52,.7,1][i]})),
+      { duration:560, easing:"cubic-bezier(.36,.07,.19,.97)" });
+  };
+  photo?.addEventListener("dblclick", poke, { signal });
+  photo?.addEventListener("click", event => { if (!event.detail) poke(); }, { signal });
+
+  let cancelDrag: (() => void) | undefined;
+  const flights = new Map<HTMLElement, Animation>();
+  knives.forEach((knife, index) => {
+    knife.addEventListener("touchstart", event => event.stopPropagation(), {signal, passive:true});
+    knife.addEventListener("pointerdown", start => {
+      if (!active || !revealed || cancelDrag || start.button !== 0 || !knife.hasAttribute("data-landed")) return;
+      start.preventDefault();
+      const id = start.pointerId;
+      const zoom = root.getBoundingClientRect().width / root.clientWidth;
+      const angle = [-38,-6,32][index] * Math.PI / 180;
+      const parent = new DOMMatrix(getComputedStyle(rig).transform).inverse();
+      const drag = new AbortController();
+      const options = {signal: drag.signal};
+      let free = false, x = 0, y = 0;
+      flights.get(knife)?.cancel();
+      knife.setPointerCapture(id);
+      const move = (event: PointerEvent) => {
+        if (event.pointerId !== id) return;
+        const delta = parent.transformPoint({
+          x:(event.clientX-start.clientX)/zoom, y:(event.clientY-start.clientY)/zoom
+        });
+        const pull = Math.max(0, delta.x*Math.sin(angle) - delta.y*Math.cos(angle));
+        if (!free && pull > knife.offsetHeight * .19) {
+          free = true;
+          knife.setAttribute("data-free","");
+          if (!motion.matches) photo?.animate({scale:["1",".94","1.03","1"]},220);
+        }
+        x = free ? delta.x : Math.sin(angle)*pull*.65;
+        y = free ? delta.y : -Math.cos(angle)*pull*.65;
+        knife.style.translate = `${x}px ${y}px`;
+      };
+      const release = (drop: boolean) => {
+        drag.abort();
+        cancelDrag = undefined;
+        if (knife.hasPointerCapture(id)) knife.releasePointerCapture(id);
+        const from = knife.style.translate || "0px 0px";
+        knife.style.translate = "";
+        const finish = () => {
+          knife.removeAttribute("data-free");
+          if (drop) knife.setAttribute("data-pulled","");
+          flights.delete(knife);
+        };
+        if (motion.matches || !active) return finish();
+        const side = index === 0 ? -1 : 1;
+        const animation = knife.animate(drop ? [
+          {translate:from, rotate:"0deg", opacity:1},
+          {translate:`${x+side*34}px ${y-24}px`, rotate:`${side*26}deg`, opacity:1, offset:.24},
+          {translate:`${x+side*124}px ${y+330}px`, rotate:`${side*180}deg`, opacity:0}
+        ] : [{translate:from},{translate:"0px 0px"}], {
+          duration:drop ? 480 : 200, easing:drop ? "ease-in" : "cubic-bezier(.2,1.6,.4,1)"
+        });
+        if (drop) knife.style.pointerEvents = "none";
+        flights.set(knife,animation);
+        animation.onfinish = finish;
+      };
+      cancelDrag = () => release(false);
+      knife.addEventListener("pointermove", move, options);
+      knife.addEventListener("pointerup", event => {
+        if (event.pointerId === id) { move(event); release(free); }
+      }, options);
+      knife.addEventListener("lostpointercapture", cancelDrag, options);
+    }, {signal});
+  });
+  const clearInteractions = () => {
+    window.clearTimeout(dismiss);
+    if (message) message.textContent = "";
+    cancelDrag?.();
+    flights.forEach(animation => { animation.onfinish = null; animation.cancel(); });
+    flights.clear();
+    for (const knife of knives) {
+      knife.removeAttribute("data-free");
+      knife.removeAttribute("data-pulled");
+      knife.style.pointerEvents = "";
+    }
+  };
   let step = 0, frame = 0, timer = 0, due = 0, remaining = 220;
   const layout = () => {
     // CSS variables must use local sizes, not rects already reduced by the theme zoom.
@@ -123,8 +220,9 @@ export function bindHomeEventPortrait(root: HTMLElement) {
   layout();
   return {
     reveal,
-    setActive(value: boolean) { active = value; if (active) schedule(); else stop(); },
+    setActive(value: boolean) { active = value; if (active) schedule(); else { cancelDrag?.(); stop(); } },
     reset() {
+      clearInteractions();
       stop();
       revealed = false;
       step = frame = 0;
@@ -135,6 +233,6 @@ export function bindHomeEventPortrait(root: HTMLElement) {
       knives.forEach(knife => knife.removeAttribute("data-landed"));
       frames.forEach((item, index) => { item.hidden = index !== 0; });
     },
-    destroy() { stop(); controller.abort(); observer?.disconnect(); },
+    destroy() { clearInteractions(); stop(); controller.abort(); observer?.disconnect(); },
   };
 }

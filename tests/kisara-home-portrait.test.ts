@@ -23,7 +23,11 @@ function fixture(reduced = false) {
   const rig = new Element(), bubble = new Element();
   const knives = Array.from({ length: 3 }, () => new Element());
   const frames = Array.from({ length: 4 }, (_, index) => Object.assign(new Element(), { hidden: index !== 0 }));
-  root.querySelector = selector => selector === "[data-portrait-rig]" ? rig : bubble;
+  const photo = new Element(), message = Object.assign(new Element(), { textContent: "" });
+  root.querySelector = selector => ({
+    "[data-portrait-rig]": rig, "[data-portrait-bubble]": bubble,
+    ".kisara-home-portrait-photo": photo, ".portrait-poke": message
+  }[selector] ?? null);
   let now = 0, id = 0;
   const timers = new Map<number, { at: number; callback: () => void }>();
   const motion = Object.assign(new EventTarget(), { matches: reduced });
@@ -51,7 +55,7 @@ function fixture(reduced = false) {
     now = end;
   };
   return {
-    runtime, root, rig, bubble, knives, frames, motion, timers, advance,
+    runtime, root, rig, bubble, photo, message, knives, frames, motion, timers, advance,
     destroy() {
       runtime.destroy();
       originals.forEach((descriptor, key) => {
@@ -61,6 +65,27 @@ function fixture(reduced = false) {
     },
   };
 }
+
+test("003 avatar poke keeps the current reaction and respects the ten second cooldown", () => {
+  const f = fixture(true);
+  try {
+    f.runtime.setActive(true);
+    f.runtime.reveal();
+    const poke = () => f.photo.dispatchEvent(new Event("dblclick"));
+    poke();
+    assert.equal(f.message.textContent, "戳到了~");
+    f.advance(1700);
+    assert.equal(f.message.textContent, "");
+    poke();
+    assert.match(f.message.textContent, /操作太快/);
+    f.advance(8300);
+    poke();
+    assert.equal(f.message.textContent, "戳到了~");
+    assert.equal(f.frames[0].hidden, false);
+    f.runtime.reset();
+    assert.equal(f.message.textContent, "");
+  } finally { f.destroy(); }
+});
 
 test("003 portrait stays attached to the mapped knife tip and its bubble fits narrow and tall screens", () => {
   for (const [width, height] of [[320, 760], [390, 844], [768, 1200], [820, 1180], [1440, 900], [2560, 1080]]) {

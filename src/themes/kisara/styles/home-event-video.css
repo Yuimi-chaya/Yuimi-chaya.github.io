@@ -268,6 +268,10 @@ body.kisara-home-page:has(> .kisara-chapter-flight) .kisara-chibi-arrival {
 }
 
 .kisara-home-portrait-photo {
+  display: block;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
   position: relative;
   z-index: 2;
   width: 100%;
@@ -301,6 +305,16 @@ body.kisara-home-page:has(> .kisara-chapter-flight) .kisara-chibi-arrival {
   pointer-events: none;
 }
 
+.kisara-home-knife[data-landed] { pointer-events: auto; cursor: grab; user-select: none; touch-action: none; }
+.kisara-home-knife[data-free] { z-index: 4; cursor: grabbing; filter: drop-shadow(4px 8px 5px #32253244); }
+.kisara-home-knife[data-pulled] { visibility: hidden; pointer-events: none; }
+.portrait-poke {
+  position: absolute; z-index: 5; left: 50%; top: 6%; translate: -50% -100%;
+  padding: 8px 14px; border: 2px solid #44444b; background: #fff5f8;
+  color: #9e2548; font: bold 14px/1.4 system-ui; border-radius: 14px;
+  white-space: nowrap; pointer-events: none;
+}
+.portrait-poke:empty { display: none; }
 .kisara-home-knife.is-knife-1 { left: 16%; top: 34%; transform: translate(-50%, -100%) rotate(-38deg); }
 .kisara-home-knife.is-knife-3 { left: 84%; top: 34%; transform: translate(-50%, -100%) rotate(32deg); }
 
@@ -349,11 +363,11 @@ body.kisara-home-page:has(> .kisara-chapter-flight) .kisara-chibi-arrival {
   position: absolute;
   top: calc(100% + 24px);
   left: 50%;
-  width: var(--bubble-width, min(380px, calc(calc(100vw / var(--kisara-scale, 1)) - 40px)));
-  padding: 14px;
+  width: calc(var(--bubble-width, 316px) - 60px);
+  padding: 10px;
   transform: translateX(-50%);
   border: 2px solid #44444b;
-  border-radius: 8px;
+  border-radius: 14px;
   background: #fffdfb;
   box-shadow: 3px 4px 0 #30323c18;
   cursor: pointer;
@@ -381,21 +395,22 @@ body.kisara-home-page:has(> .kisara-chapter-flight) .kisara-chibi-arrival {
 .kisara-home-reaction-frame {
   position: relative;
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
   animation: kisara-reaction-arrive 200ms ease;
 }
 
 .kisara-home-reaction-frame[hidden] { display: none; }
-.kisara-home-reaction-emoji { font-size: 40px; line-height: 1; }
+.kisara-home-reaction-emoji { font-size: 23px; line-height: 1; }
 .kisara-home-reaction-frame img {
   display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  border-radius: 3px;
+  border-radius: 6px;
+  outline: 1px solid #35233724;
+  outline-offset: -1px;
 }
 
 .kisara-home-reaction-meta {
@@ -403,9 +418,8 @@ body.kisara-home-page:has(> .kisara-chapter-flight) .kisara-chibi-arrival {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  padding-top: 10px;
-  border-top: 1px solid #30323c20;
+  gap: 8px;
+  padding: 0 3px;
   text-align: left;
   color: #45464b;
   font-family: inherit;
@@ -415,6 +429,7 @@ body.kisara-home-page:has(> .kisara-chapter-flight) .kisara-chibi-arrival {
 }
 
 .kisara-home-reaction-index {
+  margin-left: auto;
   flex-shrink: 0;
   color: #af3559;
   font: 700 12px/1.5 "Courier New", monospace;
