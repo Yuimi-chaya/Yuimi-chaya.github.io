@@ -24,14 +24,14 @@ category: "anime"
 
 有个很奇妙的体验.平时看电影,碰到特别喜欢的镜头,我会把进度条往回拖几秒.现在我居然可以指着那几秒说,诶,这里能不能再慢一点？我想多看一会儿.
 
-<video controls playsinline preload="none" width="1440" height="720" style="display:block;width:100%;height:auto" poster="/blog-assets/cage/poster.webp" src="/blog-assets/cage/phenex.mp4" aria-label="Phenex Beyond 日语对白版">
-  <track kind="subtitles" src="/blog-assets/cage/zh.vtt" srclang="zh" label="简体中文" default>
+<video controls playsinline preload="none" width="1440" height="720" style="display:block;width:100%;height:auto" poster="/blog-assets/cage/poster.webp" src="/blog-assets/cage/music.mp4" aria-label="Phenex Beyond《Cage〈NTv〉》配乐版">
+  <track kind="subtitles" src="/blog-assets/cage/zh.vtt" srclang="zh" label="简体中文">
   <track kind="subtitles" src="/blog-assets/cage/ja.vtt" srclang="ja" label="日本語">
   <track kind="subtitles" src="/blog-assets/cage/en.vtt" srclang="en" label="English">
-  <a href="/blog-assets/cage/phenex.mp4">播放 Phenex Beyond</a>
+  <a href="/blog-assets/cage/music.mp4">播放 Phenex Beyond 配乐版</a>
 </video>
 
-*做完这支《Phenex Beyond》,刚好用掉了我一整周的 ChatGPT Plus 额度.* [另看《Cage〈NTv〉》配乐版](/blog-assets/cage/music.mp4)
+*做完这支《Phenex Beyond》,用掉了我一整周的 ChatGPT Plus 额度.* [另看日语对白版](/blog-assets/cage/phenex.mp4)
 
 为了这支短片,我把泽野弘之的《Cage〈NTv〉》翻来覆去听了好多遍.听着听着,脑子里突然冒出来一个有点好笑的念头.
 
