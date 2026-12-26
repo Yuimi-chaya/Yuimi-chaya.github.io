@@ -9,9 +9,9 @@ import { memoryTimeline } from "../src/themes/kisara/lib/gateStory.ts";
 const home = readFileSync(new URL("../src/themes/kisara/pages/HomePage.astro", import.meta.url), "utf8");
 const between = (name: string, next: string) => home.slice(home.indexOf("const " + name + " ="), home.indexOf("const " + next + " ="));
 
-test("AUTO follows the authored shot boundaries at 30, 60 and 120Hz without a spring tail", () => {
-  assert.equal(gateAutoplayDuration, 8200);
-  for (const fps of [30, 60, 120]) {
+test("AUTO follows the authored shot boundaries from 15 to 120Hz without a spring tail", () => {
+  assert.equal(gateAutoplayDuration, 5800);
+  for (const fps of [15, 30, 60, 120]) {
     let progress = 0;
     let elapsed = 0;
     let shot = 0;
@@ -34,7 +34,7 @@ test("AUTO follows the authored shot boundaries at 30, 60 and 120Hz without a sp
   for (const start of [.13, .328, .7, .94]) {
     assert.equal(advanceGateAutoplay(start, 0), start);
     assert.ok(Math.abs(advanceGateAutoplay(advanceGateAutoplay(start, 20), 20) - advanceGateAutoplay(start, 40)) < 1e-12);
-    assert.equal(advanceGateAutoplay(start, 10000), advanceGateAutoplay(start, 50));
+    assert.equal(advanceGateAutoplay(start, 10000), advanceGateAutoplay(start, 100));
   }
 });
 

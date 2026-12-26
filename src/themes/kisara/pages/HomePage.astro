@@ -7381,7 +7381,7 @@ const gateStyle = [
           return;
         }
         const deltaTime = heroAutoplayLastTimestamp
-          ? clamp(timestamp - heroAutoplayLastTimestamp, 0, 50)
+          ? timestamp - heroAutoplayLastTimestamp
           : 16.667;
         heroAutoplayLastTimestamp = timestamp;
 
@@ -7456,7 +7456,7 @@ const gateStyle = [
           startChargeIntro(timestamp);
         }
         if (chargeIntroActive) {
-          const introDelta = clamp(timestamp - chargeIntroLastTimestamp, 0, 50);
+          const introDelta = clamp(timestamp - chargeIntroLastTimestamp, 0, heroAutoplayActive ? 100 : 50);
           chargeIntroLastTimestamp = timestamp;
           const clockStep = introDelta / (reducedMotion ? 180 : chargeIntroDuration);
           chargeIntroClock = chargeIntroReversing
@@ -7506,7 +7506,7 @@ const gateStyle = [
           }
         } else if (releaseMode === "forward") {
           const releaseDelta = releaseLastTimestamp
-            ? clamp(timestamp - releaseLastTimestamp, 0, 50)
+            ? clamp(timestamp - releaseLastTimestamp, 0, heroAutoplayActive ? 100 : 50)
             : 16.667;
           releaseLastTimestamp = timestamp;
           releaseBoost *= Math.exp(-releaseDelta * 0.00155);

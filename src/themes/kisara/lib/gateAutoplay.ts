@@ -1,12 +1,13 @@
 import { memoryTimeline } from "./gateStory.ts";
 
-// Match the existing edit: brief action inserts, longer reaction shots.
-export const gateAutoplayShotDurations = [1000, 1250, 440, 460, 540, 540, 1260, 1500, 1210] as const;
+// Two opening shots, four quick inserts, then a brief hold before rupture.
+export const gateAutoplayShotDurations = [640, 820, 440, 460, 480, 480, 800, 920, 760] as const;
 export const gateAutoplayDuration = gateAutoplayShotDurations.reduce((total, duration) => total + duration, 0);
 
 export function advanceGateAutoplay(progress: number, elapsed: number) {
   let next = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
-  let remaining = Math.max(0, Math.min(50, Number.isFinite(elapsed) ? elapsed : 0));
+  // Keep pace at 15 Hz without skipping a whole shot after a stall.
+  let remaining = Math.max(0, Math.min(100, Number.isFinite(elapsed) ? elapsed : 0));
   for (let index = 0; index < memoryTimeline.length && remaining > 0; index++) {
     const start = index === 0 ? 0 : memoryTimeline[index].start;
     const end = memoryTimeline[index].leaveStart;
