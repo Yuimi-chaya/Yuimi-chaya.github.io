@@ -10,6 +10,7 @@ const smoother = (value: number) => {
 const between = (value: number, start: number, end: number) => unit((value - start) / (end - start));
 
 export const gateRelease = {
+  autoRate: 1.8,
   introDuration: 1280,
   introHandoff: 0.86,
   duration: 800,

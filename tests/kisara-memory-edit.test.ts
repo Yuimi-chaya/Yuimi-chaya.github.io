@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createMemoryEditor, memoryEdits } from "../src/themes/kisara/lib/gateMemoryEdit.ts";
 import { memoryTimeline } from "../src/themes/kisara/lib/gateStory.ts";
-import { advanceGateAutoplay } from "../src/themes/kisara/lib/gateAutoplay.ts";
+import { advanceGateAutoplay, gateAutoplayDuration, gateAutoplayShotDurations } from "../src/themes/kisara/lib/gateAutoplay.ts";
 
 const ready = () => true;
 const activeShots = (frame: ReturnType<ReturnType<typeof createMemoryEditor>["snapshot"]>) =>
@@ -204,7 +204,7 @@ test("AUTO retains every authored shot at 30/60/120 Hz without queued edits", ()
     const seen: number[] = [];
     const dwell = memoryTimeline.map(() => 0);
     let fill = 0;
-    for (let elapsed = 0; elapsed < 9000; elapsed += 1000 / fps) {
+    for (let elapsed = 0; elapsed < gateAutoplayDuration; elapsed += 1000 / fps) {
       fill = advanceGateAutoplay(fill, 1000 / fps);
       const frame = editor.update(fill, 1000 / fps, ready);
       const shot = frame.weights.findIndex(weight => weight > 0.7);
@@ -215,7 +215,10 @@ test("AUTO retains every authored shot at 30/60/120 Hz without queued edits", ()
       assert.ok(activeShots(frame).length <= 2);
     }
     assert.deepEqual(seen, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
-    for (const index of [2, 3, 4, 5]) assert.ok(dwell[index] > 350);
+    dwell.forEach((ms, i) => {
+      const frame = 1000 / fps;
+      assert.ok(ms + frame >= gateAutoplayShotDurations[i] * 0.6, `shot ${i} visible for ${ms}ms at ${fps}Hz`);
+    });
     assert.equal(editor.active, false);
   }
 });

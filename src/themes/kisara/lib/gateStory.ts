@@ -25,8 +25,8 @@ export function advanceMemoryProgress(progress: number, target: number, velocity
   return { progress, velocity };
 }
 
-export function advanceMemoryBlackout(current: number, target: number, elapsed: number, reducedMotion = false) {
-  return Math.max(target, current - Math.max(0, Math.min(50, elapsed)) / (reducedMotion ? 180 : memoryBrightenDuration));
+export function advanceMemoryBlackout(current: number, target: number, elapsed: number, reducedMotion = false, rate = 1) {
+  return Math.max(target, current - Math.max(0, Math.min(50, elapsed)) / (reducedMotion ? 180 : memoryBrightenDuration / rate));
 }
 
 // Preserve the authored camera drift spans. Opacity edits have their own clock

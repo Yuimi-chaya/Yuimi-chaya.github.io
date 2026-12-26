@@ -1200,7 +1200,8 @@ const gateStyle = [
         if (composed) {
           memoryBlackoutOpacity = advanceMemoryBlackout(
             memoryBlackoutOpacity, blackout,
-            memoryBlackoutTimestamp ? now - memoryBlackoutTimestamp : 0, reducedMotion
+            memoryBlackoutTimestamp ? now - memoryBlackoutTimestamp : 0, reducedMotion,
+            heroAutoplayActive ? gateRelease.autoRate : 1
           );
           setRuntimeStyle(gate, "--kisara-memory-blackout", memoryBlackoutOpacity.toFixed(4));
         }
@@ -7458,7 +7459,8 @@ const gateStyle = [
         if (chargeIntroActive) {
           const introDelta = clamp(timestamp - chargeIntroLastTimestamp, 0, heroAutoplayActive ? 100 : 50);
           chargeIntroLastTimestamp = timestamp;
-          const clockStep = introDelta / (reducedMotion ? 180 : chargeIntroDuration);
+          const clockStep = introDelta / (reducedMotion ? 180 : chargeIntroDuration)
+            * (heroAutoplayActive ? gateRelease.autoRate : 1);
           chargeIntroClock = chargeIntroReversing
             ? Math.max(chargeIntroTargetClock, chargeIntroClock - clockStep)
             : Math.min(chargeIntroTargetClock, chargeIntroClock + clockStep);
@@ -7522,7 +7524,8 @@ const gateStyle = [
           releaseVisualPressure += (targetPressure - releaseVisualPressure)
             * (1 - Math.exp(-releaseDelta * 0.014));
           releaseTimeline = clamp(
-            releaseTimeline + releaseDelta / Math.max(1, releaseDuration) * releasePlaybackRate,
+            releaseTimeline + releaseDelta / Math.max(1, releaseDuration)
+              * (heroAutoplayActive ? gateRelease.autoRate : releasePlaybackRate),
             0,
             1
           );

@@ -10,7 +10,7 @@ const home = readFileSync(new URL("../src/themes/kisara/pages/HomePage.astro", i
 const between = (name: string, next: string) => home.slice(home.indexOf("const " + name + " ="), home.indexOf("const " + next + " ="));
 
 test("AUTO follows the authored shot boundaries from 15 to 120Hz without a spring tail", () => {
-  assert.equal(gateAutoplayDuration, 5800);
+  assert.equal(gateAutoplayDuration, 2900);
   for (const fps of [15, 30, 60, 120]) {
     let progress = 0;
     let elapsed = 0;

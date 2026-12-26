@@ -604,6 +604,14 @@ test("small wheel input, normalized touch/keyboard, reduced motion and long reve
   assert.equal(blocked.state.releaseMode, "complete", "Comic transition keeps input ownership");
 });
 
+test("AUTO reaches replay in about four seconds with all media ready", () => {
+  const f = fixture({ progress: 0, targetProgress: 0, heroAutoplayActive: true });
+  f.advance(3700);
+  assert.equal(f.state.releaseMode, "forward");
+  f.advance(500);
+  assert.equal(f.state.releaseMode, "complete");
+});
+
 test("AUTO waits for media but the prepared 10 to 11 pair never pauses its running clock", () => {
   const f = fixture({ progress: .33, targetProgress: .33, heroAutoplayActive: true, isStoryFrameReady: () => false });
   f.api.advanceHeroAutoplay(1100);

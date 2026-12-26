@@ -1,7 +1,7 @@
 import { memoryTimeline } from "./gateStory.ts";
 
 // Two opening shots, four quick inserts, then a brief hold before rupture.
-export const gateAutoplayShotDurations = [640, 820, 440, 460, 480, 480, 800, 920, 760] as const;
+export const gateAutoplayShotDurations = [320, 400, 240, 240, 260, 260, 380, 440, 360] as const;
 export const gateAutoplayDuration = gateAutoplayShotDurations.reduce((total, duration) => total + duration, 0);
 
 export function advanceGateAutoplay(progress: number, elapsed: number) {
