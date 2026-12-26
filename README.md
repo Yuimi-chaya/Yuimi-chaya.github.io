@@ -19,10 +19,6 @@
 <h2 align="center">01　Kisara</h2>
 
 <p align="center">
-  点一下 <b>AUTO</b>，给木更四秒钟。想看清锁链碎掉的那一帧，试着往回滚。
-</p>
-
-<p align="center">
   <a href="https://yuimi-chaya.github.io/"><img src="./docs/readme/kisara.webp" width="832" alt="Kisara 首页实录，标题染红、锁链破碎，木更登场" /></a>
 </p>
 
